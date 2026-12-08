@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Motrésor</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -652,12 +655,11 @@ function bestCopy(r){return(S.inv[r]||[]).slice().sort((a,b)=>cote(r,b)-cote(r,a
 function colCard(r){const own=S.inv[r]||[];return flat(r,bestCopy(r),{mine:true,attrs:clickable(r),extra:(own.length>1?`<span class="tag">×${own.length}</span>`:'')+(soldOut(r)?'<span class="tag l">Épuisée</span>':'')})}
 const lastCard=c=>{const own=hasCard(c.r,c.s);return flat(c.r,c.s,{mine:own,attrs:clickable(c.r),extra:own?`<span class="tag${c.dup?'':' new'}">${c.dup?'Doublon':'Nouveau'}</span>`:'<span class="tag">Plus à toi</span>'})};
 function packSVG(split){
-  const shape='M6 14 l8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 V216 l-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8z';
+  const shape='M5 14 l8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 V216 l-8 8-8-8 -8 8-8-8 -8 8-8-8 -8 8-8-8 -8 8-8-8 -8 8-8-8 -8 8-8-8 -8 8-8-8 -8 8-8-8 -8 8-8-8z';
   const id='p'+Math.random().toString(36).slice(2,7);
-  const body=`<path d="${shape}" fill="url(#${id}g)"/><rect x="18" y="38" width="134" height="162" rx="8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/><path d="M6 40 L164 140 V160 L6 60z" fill="#fff" opacity=".08"/>
-   <text x="85" y="124" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="700" font-size="74" fill="#fff">M</text>
-   <text x="85" y="162" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="15" fill="#fff">Motrésor</text>
-   <text x="85" y="184" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="600" font-size="12" fill="#fff" opacity=".85">5 mots numérotés</text>`;
+  const body=`<path d="${shape}" fill="url(#${id}g)"/><rect x="18" y="38" width="134" height="162" rx="8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/><path d="M5 40 L165 140 V160 L5 60z" fill="#fff" opacity=".08"/>
+   <text x="85" y="128" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="700" font-size="74" fill="#fff">M</text>
+   <text x="85" y="168" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="15" fill="#fff">Motrésor</text>`;
   const defs=`<defs><linearGradient id="${id}g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#e02633"/><stop offset=".55" stop-color="#c1121f"/><stop offset="1" stop-color="#8f0d17"/></linearGradient>
    <clipPath id="${id}t"><rect x="0" y="0" width="170" height="28"/></clipPath><clipPath id="${id}b"><rect x="0" y="28" width="170" height="210"/></clipPath></defs>`;
   if(!split)return`<svg viewBox="0 0 170 230" aria-hidden="true">${defs}${body}</svg>`;
