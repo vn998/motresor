@@ -23,6 +23,8 @@ button{cursor:pointer}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body class="out">
 <style>
@@ -473,7 +475,7 @@ nav.locked button:not([data-v=u]):not([data-v=r]){opacity:.35;pointer-events:non
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="config.js"></script>
+<script src="/config.js"></script>
 <script>
 {
 const T=[
@@ -491,7 +493,9 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').re
 const plural=(n,a,b)=>n>1?b:a;
 const CFG=window.MOTRESOR_CONFIG||{};
 const sb=(CFG.url&&CFG.key&&window.supabase)?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}}):null;
-const HOME=location.origin+location.pathname;
+const HOME=location.origin+'/';
+const VPATH={b:'/',c:'/collection',d:'/dico',m:'/marche',a:'/amis',u:'/compte',r:'/regles'};
+const viewFromPath=()=>Object.keys(VPATH).find(k=>VPATH[k]===location.pathname.replace(/\/+$/,'')||(k==='b'&&location.pathname==='/'))||'b';
 
 let W=[],NW=[],uid=null,EMAIL='',PROVIDER='email',OFF=0,started=false,bound=false,channel=null;
 let S=null,M={},CP=new Map(),LRAW=new Map(),ORAW=new Map(),PRAW=new Map(),BURN={},LST=[],PINV={};
@@ -628,7 +632,8 @@ async function handleSession(session,force){
   }catch(e){ld.textContent='Impossible de joindre le serveur : '+errMsg(e);return}
   ld.hidden=true;rebuild();subscribe();
   if(!bound){bind();bound=true}
-  renderRules();goView(needsAccount()?'u':'b');
+  renderRules();goView(needsAccount()?'u':viewFromPath(),true);if(!/[?&]code=/.test(location.search)&&location.pathname!==VPATH[view])history.replaceState({v:view},'',VPATH[view]);
+  if(!window.__popB){window.__popB=1;addEventListener('popstate',()=>{if(!$('op').hidden)closeOp();goView(viewFromPath(),true)})}
 }
 
 /* ---------- cartes ---------- */
@@ -898,7 +903,8 @@ function renderAccount(){
    </div>`;
 }
 
-function goView(v){if(needsAccount()&&v!=='u'&&v!=='r')v='u';view=v;
+function goView(v,fromPop){if(needsAccount()&&v!=='u'&&v!=='r')v='u';view=v;
+  if(!fromPop&&VPATH[v]&&location.pathname!==VPATH[v]&&!/[?&]code=/.test(location.search))history.pushState({v},'',VPATH[v]);
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
   ['b','c','d','m','a','u','r'].forEach(k=>$('v'+k.toUpperCase()).classList.toggle('on',k===v));
   const tb=document.querySelector(`nav [data-v="${v}"]`),nv=document.querySelector('nav');if(tb&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=Math.max(0,tb.offsetLeft-nv.clientWidth/2+tb.offsetWidth/2);
@@ -1084,7 +1090,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-google]')){sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:HOME}}).then(({error})=>{if(error)showAuth(authMode,AERR(error.message))});}
 });
 document.addEventListener('submit',e=>{if(e.target.id==='authForm'){e.preventDefault();authSubmit()}});
-fetch('words.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(async()=>{if(!sb)throw 0;const{data,error}=await sb.rpc('words_list');if(error||!data||!data.length)throw 0;return data}).then(async d=>{
+(async()=>{if(!sb)throw 0;const{data,error}=await sb.rpc('words_list');if(error||!data||!data.length)throw 0;return data})().then(async d=>{
   W=d;NW=W.map(x=>norm(x[0]));dicoR=Math.max(0,W.findIndex(x=>x[0]==='lumière'));
   if(!sb){$('load').hidden=false;$('load').textContent='Configuration Supabase manquante : renseigne config.js (voir README).';document.body.classList.remove('out');return}
   sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){started=false;showAuth('recovery','Choisis ton nouveau mot de passe.',true);return}setTimeout(()=>handleSession(session),0)});
