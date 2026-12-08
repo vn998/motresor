@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motrésor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion : un jeu, vif mais net, sur fond blanc (pas de mode nuit)
+   IDEA une carte à collectionner imprimée comme une entrée de dictionnaire, numérotée comme une édition limitée
+   PICTURE le booster qu’on déchire, puis la pile de cartes révélées une à une en plein écran
+   COLOUR blanc, encre #14110f, rouge dico #c1121f, cinq couleurs de rareté, or pour le légendaire
+   TYPE Fraunces (les mots) + Manrope (l’interface)
+   LAYOUT laptop : paquets à gauche, dernier booster à droite ; téléphone : tout empilé, ouverture plein écran */
+:root{color-scheme:light;--bg:#fff;--ink:#14110f;--mute:#6b6560;--line:#e7e2dc;--red:#c1121f;--soft:#f6f3ef}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="out">
+<style>
+body.out header,body.out .navbar,body.out main{display:none}
+.authw{max-width:1240px;margin:0 auto;padding:clamp(28px,6vw,72px) max(16px,4vw);display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(28px,6vw,80px);align-items:center;min-height:100%}
+.authw[hidden]{display:none}
+.authw .brand h1{font-size:clamp(40px,7vw,60px)}
+.authw .brand p{margin:6px 0 26px;font-size:17px}
+.af{display:grid;gap:12px}
+.af .fld input{font:600 17px Manrope,sans-serif;min-height:50px}
+.af .btn{width:100%}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font-weight:800}
+.gbtn svg{width:20px;height:20px}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px;margin:6px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.lnk{border:0;background:none;padding:6px 0;color:var(--red);font-weight:800;text-align:left;min-height:32px}
+.amsg{font-size:15px;font-weight:700;margin:0;min-height:22px}
+.amsg.ok{color:#1f7a4a}.amsg.ko{color:var(--red)}
+.afan{position:relative;height:340px}
+.afan .card{position:absolute;width:190px;left:50%;top:10px;cursor:default}
+.afan .card:nth-child(1){transform:translateX(-140%) rotate(-10deg) translateY(26px)}
+.afan .card:nth-child(2){transform:translateX(-50%)}
+.afan .card:nth-child(3){transform:translateX(40%) rotate(10deg) translateY(26px)}
+@media(max-width:820px){.authw{grid-template-columns:minmax(0,1fr)}.afan{height:240px;order:-1}.afan .card{width:130px}.afan .card:nth-child(1){transform:translateX(-118%) rotate(-8deg) translateY(20px)}.afan .card:nth-child(3){transform:translateX(18%) rotate(8deg) translateY(20px)}}
+</style>
+<div class="authw" id="authw" hidden></div>
+
+<style>
+header{background:#fff}
+.navbar{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line)}
+.hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-block:18px}
+.brand h1{font:700 clamp(30px,5vw,40px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0}
+.brand h1 b{color:var(--red)}
+.brand p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--soft);border-radius:12px;padding:8px 14px;white-space:nowrap}
+.stat small{display:block;color:var(--mute);font-size:13px;line-height:1.2}
+.stat strong{font-size:18px;font-variant-numeric:tabular-nums}
+nav{display:flex;gap:2px;flex-wrap:wrap;align-items:center}
+nav button{border:0;background:none;padding:12px 14px;min-height:44px;font-weight:800;color:var(--mute);border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+nav .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;line-height:20px}
+nav .cnt:empty{display:none}
+nav.locked button:not([data-v=u]):not([data-v=r]){opacity:.35;pointer-events:none}
+.mode{margin-left:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.mode i{width:9px;height:9px;border-radius:50%;background:#b5ada5;flex:none}
+.mode.live i{background:#1f9d55}
+@media(max-width:700px){nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{padding:10px 10px;flex:none}.mode{flex:none;white-space:nowrap;padding:0 4px 0 10px}}
+</style>
+<header>
+  <div class="wrap hd">
+    <div class="brand"><h1>Mot<b>résor</b></h1><p>Plus un mot est employé en français, plus sa carte est rare.</p></div>
+    <div class="stats">
+      <div class="stat"><small>Collection</small><strong id="sUniq">0</strong> <span style="color:var(--mute)">/ 12 000</span></div>
+      <div class="stat"><small>Valeur</small><strong id="sVal">0</strong></div>
+      <div class="stat"><small>Encre</small><strong id="sInk">0</strong></div>
+      <div class="stat"><small>Prochain booster</small><strong id="sTimer">--:--</strong></div>
+    </div>
+  </div>
+</header>
+<div class="navbar" id="navbar">
+  <div class="wrap"><nav role="tablist"><button role="tab" aria-selected="true" data-v="b">Boosters</button><button role="tab" aria-selected="false" data-v="c">Collection</button><button role="tab" aria-selected="false" data-v="d">Dico</button><button role="tab" aria-selected="false" data-v="m">Marché<span class="cnt" id="mkCnt"></span></button><button role="tab" aria-selected="false" data-v="a">Amis<span class="cnt" id="frCnt"></span></button><button role="tab" aria-selected="false" data-v="u">Compte</button><button role="tab" aria-selected="false" data-v="r">Règles</button></nav></div>
+</div>
+
+<style>
+.view{display:none}.view.on{display:block}
+.open{display:grid;grid-template-columns:230px minmax(0,1fr);gap:clamp(20px,3vw,40px);padding-block:clamp(20px,3vw,40px)}
+.packs{display:flex;flex-direction:column;align-items:center;gap:14px}
+.stack{position:relative;width:170px;height:230px}
+.pack{position:absolute;inset:0;border:0;background:none;padding:0;transition:transform .25s}
+.pack svg{width:100%;height:100%;filter:drop-shadow(0 6px 10px rgba(20,17,15,.18))}
+.pack{--fx:11px;--fr:6deg;transform:translateX(calc(var(--o,0)*var(--fx))) rotate(calc(var(--o,0)*var(--fr)))}
+.pack.top:hover{translate:0 -6px}
+.empty{position:absolute;inset:0;border:2px dashed var(--line);border-radius:14px;display:grid;place-content:center;gap:4px;text-align:center;color:var(--mute);padding:16px;font-size:14px}
+.empty b{font:700 40px/1 Fraunces,Georgia,serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.pkinfo{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:240px}
+.pkcount{margin:0;font:700 26px/1.1 Fraunces,Georgia,serif}
+.pkcount span{font:600 15px Manrope,sans-serif;color:var(--mute)}
+.pips{display:flex;gap:6px}
+.pips i{width:22px;height:30px;border-radius:5px;border:2px dashed var(--line)}
+.pips i.on{background:var(--red);border:2px solid var(--red)}
+.pknext{margin:0;font-size:14px;color:var(--mute);text-align:center}
+.pknext b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pkbar{width:100%;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.pkbar i{display:block;height:100%;background:var(--red);transition:width .9s linear}
+.btn{border:0;border-radius:999px;min-height:44px;padding:10px 20px;font-weight:800;background:var(--ink);color:#fff}
+.btn.red{background:var(--red)}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:default}
+.pkinfo .note{font-size:13px;color:var(--mute);text-align:center;max-width:300px;margin:4px 0 0}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;min-height:44px}
+.toggle input{width:20px;height:20px;accent-color:var(--red)}
+.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.rowhd{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px}
+.rowhd h2,.h2{font:700 22px/1.1 Fraunces,Georgia,serif;margin:0}
+.rowhd .msg{color:var(--mute);font-size:15px}
+.none{color:var(--mute);padding:24px 0;grid-column:1/-1}
+.bst{display:grid;grid-template-columns:auto minmax(0,320px);justify-content:center;align-items:center;gap:clamp(32px,7vw,96px);padding-block:clamp(36px,7vw,80px);min-height:min(72vh,620px)}
+.bst .stack{width:250px;height:338px}
+.bst .pkinfo{max-width:320px}
+.bst .pkcount{font-size:40px}
+@media(max-width:700px){.bst{grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px;padding-block:32px;min-height:0}.bst .stack{width:180px;height:244px}.pack{--fx:6px;--fr:4deg}.empty b{font-size:32px}}
+@media(max-width:760px){
+ .row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 16px 10px;margin-inline:-16px}.row>.card{flex:0 0 46%;scroll-snap-align:center}}
+</style>
+<main>
+<section class="view on" id="vB">
+  <div class="wrap bst">
+      <div class="stack" id="stack"></div>
+      <div class="pkinfo">
+        <p class="pkcount"><b id="pkN">0</b> <span>/ 5 boosters</span></p>
+        <div class="pips" id="pips" aria-hidden="true"></div>
+        <button class="btn red" id="openBtn">Ouvrir un booster</button>
+        <p class="pknext" id="pkNext"></p>
+        <div class="pkbar" id="pkBarW"><i id="pkBar"></i></div>
+        <button class="btn ghost sm" id="buyBtn">Acheter un booster (30 encre)</button>
+      </div>
+  </div>
+</section>
+
+<style>
+.card{aspect-ratio:5/7;perspective:900px;position:relative;border:0;background:none;padding:0;text-align:center;cursor:pointer;display:block;width:100%}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,.7,.2,1)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;overflow:hidden}
+.back{background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(20,17,15,.15)}
+.back::before{content:"";position:absolute;inset:8px;border:1.5px solid rgba(255,255,255,.55);border-radius:8px}
+.back span{font:700 54px/1 Fraunces,Georgia,serif;opacity:.95}
+.back.glow{box-shadow:0 0 0 3px var(--tc),0 0 24px var(--tc)}
+.front{transform:rotateY(180deg)}
+.fc{position:absolute;inset:0;background:#fff;border:3px solid var(--tc);border-radius:12px;display:flex;flex-direction:column;box-shadow:0 4px 12px rgba(20,17,15,.12)}
+.flat .fc{position:relative;height:100%}
+.band2{background:var(--tc);color:#fff;font-size:12px;font-weight:800;padding:5px 8px;display:flex;justify-content:space-between;white-space:nowrap;border-radius:8px 8px 0 0}
+.word{flex:1;display:grid;place-items:center;padding:6px 8px;font:700 var(--fs,22px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.01em;overflow-wrap:anywhere}
+.lim{align-self:center;font-size:11px;font-weight:800;color:var(--red);border:1.5px solid var(--red);border-radius:999px;padding:0 8px;margin-bottom:4px;white-space:nowrap}
+.ser{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ser b{font-size:17px;color:var(--ink)}
+.freq,.prov{font-size:12px;color:var(--mute);margin:3px 8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prov.first{align-self:center;color:#7a5200;background:#fff1c2;border-radius:999px;padding:1px 9px;font-weight:800}
+.atk{display:flex;justify-content:space-around;font-size:13px;font-weight:800;padding:4px 6px 8px;font-variant-numeric:tabular-nums}
+.atk em{font-style:normal;color:var(--mute);font-weight:600}
+.tag{position:absolute;top:37px;right:9px;z-index:2;background:var(--ink);color:#fff;font-size:11px;font-weight:800;letter-spacing:.01em;border-radius:999px;padding:2px 9px;white-space:nowrap;pointer-events:none}
+.tag.new{background:var(--red)}
+.tag.l{right:auto;left:9px;background:var(--tc)}
+.mini{border:2px solid var(--tc);border-top-width:8px;border-radius:10px;padding:8px 10px;width:150px;background:#fff}
+.mini b{display:block;font:700 18px/1.15 Fraunces,Georgia,serif;overflow-wrap:anywhere}
+.mini small{display:block;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.leg .fc{background:linear-gradient(115deg,#fff8e1 0%,#fff 30%,#ffe9a8 50%,#fff 70%,#fff8e1 100%);background-size:250% 100%;animation:foil 4s linear infinite}
+@keyframes foil{to{background-position:-250% 0}}
+</style>
+
+<section class="view" id="vC">
+  <style>
+  .pan{padding-block:24px 8px}
+  .pan p{margin:4px 0 14px;color:var(--mute);font-size:15px}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+  .slot{border-radius:10px;padding:8px 6px;text-align:center;font:700 15px/1.2 Fraunces,Georgia,serif;background:var(--soft);color:#b5ada5;border:2px solid transparent;overflow-wrap:anywhere}
+  .slot small{display:block;font:600 12px Manrope,sans-serif;color:var(--mute)}
+  .slot.got{background:#fff6d6;border-color:#c98a00;color:var(--ink)}
+  .market{display:flex;flex-wrap:wrap;gap:8px 24px;margin:18px 0 0;padding:12px 16px;background:var(--soft);border-radius:12px;font-size:15px}
+  .market b{font-variant-numeric:tabular-nums}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;min-height:44px;padding:8px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+  .chip[aria-pressed=true]{background:var(--tc,var(--ink));border-color:var(--tc,var(--ink));color:#fff}
+  .tools input,.tools select{min-height:44px;border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;font-size:16px;background:#fff}
+  .tools input{flex:1 1 180px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .more{display:flex;justify-content:center;padding:20px}
+  </style>
+  <div class="wrap pan"><h2 class="h2" style="margin-bottom:14px">Panthéon des légendaires · <span id="panTxt"></span></h2><div class="slots" id="slots"></div><div class="market" id="market"></div></div>
+  <div class="wrap" style="padding-bottom:40px">
+    <div class="tools" id="chips"></div>
+    <div class="tools"><input id="q" type="search" placeholder="Chercher un mot de ta collection"><select id="sort" aria-label="Trier"><option value="val">Les plus cotées</option><option value="rank">Du plus rare au plus commun</option><option value="new">Les plus récentes</option></select></div>
+    <div class="grid" id="grid"></div>
+    <div class="more"><button class="btn ghost" id="moreBtn">Afficher plus</button></div>
+  </div>
+</section>
+
+<section class="view" id="vD">
+  <style>
+  .dico{padding-block:24px 48px}
+  .dsearch{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .dsearch input{flex:1 1 260px;min-height:56px;border:2px solid var(--ink);border-radius:14px;padding:10px 18px;font:700 24px Fraunces,Georgia,serif;background:#fff}
+  .sug{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;min-height:44px}
+  .sug button{border:1.5px solid var(--line);background:#fff;border-radius:999px;min-height:40px;padding:4px 12px;font:700 15px Fraunces,Georgia,serif}
+  .sug button i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc);margin-right:6px}
+  .dres{display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:22px;align-items:start}
+  .dres h2{font:700 clamp(32px,5vw,48px)/1.05 Fraunces,Georgia,serif;margin:0 0 6px;overflow-wrap:anywhere}
+  .verdict{font-size:17px;margin:0 0 16px}
+  .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 18px}
+  .num{background:var(--soft);border-radius:12px;padding:10px 14px}
+  .num small{display:block;color:var(--mute);font-size:13px}
+  .num b{font:700 26px/1.2 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}
+  .num.hl{background:#fff1c2}
+  .serials{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:5px}
+  .sn{height:36px;border-radius:7px;font-size:13px;font-weight:700;display:grid;place-items:center;border:1.5px solid var(--line);color:var(--mute);font-variant-numeric:tabular-nums;background:#fff}
+  .sn.o{background:var(--ink);border-color:var(--ink);color:#fff}
+  .sn.me{background:var(--red);border-color:var(--red);color:#fff}
+  .sn.mk{border:2px dashed var(--red);color:var(--red)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:10px 0 0}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.5px solid var(--line);background:var(--c,#fff)}
+  .owners{font-size:14px;color:var(--mute);margin:12px 0 0}
+  .cat{margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
+  .cat .lead{margin:4px 0 0;color:var(--mute);font-size:15px}
+  .capl{margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
+  .capl.hot{color:var(--red);font-weight:800}
+  .capl.out{color:var(--ink);font-weight:800}
+  @media(max-width:700px){.dres{grid-template-columns:minmax(0,1fr)}.dres .cardbox{max-width:180px}}
+  </style>
+  <div class="wrap dico">
+    <h2 class="h2">Dico</h2>
+<div style="height:14px"></div>
+    <div class="dsearch"><input id="dq" type="search" autocomplete="off" spellcheck="false" placeholder="Chercher un mot" aria-label="Chercher un mot"></div>
+    <div class="sug" id="dsug"></div>
+    <div id="dres"></div>
+    <div class="cat">
+      <h2 class="h2">Toutes les cartes</h2>
+      <div class="tools" id="dcChips"></div>
+      <div class="tools"><select id="dcOwn" aria-label="Filtrer"><option value="all">Toutes les cartes</option><option value="miss">Celles que je n’ai pas</option><option value="own">Celles que j’ai</option><option value="avail">Encore dans les boosters</option></select>
+        <select id="dcSort" aria-label="Trier"><option value="rank">Du plus rare au plus commun</option><option value="left">Les moins disponibles d’abord</option><option value="cap">Les plus petits tirages</option><option value="alpha">Ordre alphabétique</option></select></div>
+      <div class="grid" id="dcGrid"></div>
+      <div class="more" id="dcMore"><button class="btn ghost" id="dcMoreBtn">Afficher plus</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="vM">
+  <style>
+  .mkw{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;padding-block:24px 48px}
+  .lead{margin:4px 0 6px;color:var(--mute);font-size:15px}
+  .lts{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .lt{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;border:1.5px solid var(--line);border-radius:14px;padding:12px}
+  .lt.mine{background:var(--soft);border-color:transparent}
+  .lt .card{width:120px;cursor:default}
+  .lt .word{font-size:calc(var(--fs) * .8)}
+  .lti p{margin:0}
+  .who{font-size:13px;color:var(--mute)}
+  .big{font:700 22px/1.2 Fraunces,Georgia,serif;margin:4px 0 2px!important;font-variant-numeric:tabular-nums}
+  .sub{font-size:14px;color:var(--mute)}
+  .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+  .act input,.act select{min-height:40px;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:16px;background:#fff;max-width:100%}
+  .act input{width:110px}
+  .act select{flex:1 1 160px}
+  .offs{display:grid;gap:6px;margin-top:8px}
+  .off{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:14px;background:#fff;border-radius:10px;padding:4px 4px 4px 10px}
+  .off .btn{flex:none}
+  .err{color:var(--red);font-size:13px;font-weight:700;width:100%}
+  .log{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;font-size:14px}
+  .log li{border-left:3px solid var(--red);padding:2px 0 2px 10px}
+  .log time{display:block;color:var(--mute);font-size:12px}
+  @media(max-width:860px){.mkw{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:420px){.lts{grid-template-columns:minmax(0,1fr)}.lt{grid-template-columns:96px minmax(0,1fr)}.lt .card{width:96px}}
+  </style>
+  <div class="wrap mkw">
+    <div>
+      <h2 class="h2">Marché</h2>
+      <div class="tools" id="mkChips"></div>
+      <div class="lts" id="mk"></div>
+    </div>
+    <aside><h2 class="h2">Ton activité</h2><ul class="log" id="log"></ul></aside>
+  </div>
+</section>
+
+<section class="view" id="vA">
+  <style>
+  .fw{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;padding-block:24px 48px}
+  .vit{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:12px 0 6px}
+  .vslot{aspect-ratio:5/7;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;text-align:center;color:#b5ada5;font-size:13px;padding:8px}
+  .vit .word{font-size:calc(var(--fs) * .8)}
+  .props{display:grid;gap:10px;margin-top:10px}
+  .prop{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:12px}
+  .arrow{font:700 24px Fraunces,Georgia,serif;color:var(--mute)}
+  .people{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+  .person{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px}
+  .person b{display:block}
+  .person small{color:var(--mute);font-size:13px}
+  .person.sel{border-color:var(--ink)}
+  .person div:last-child{display:flex;gap:6px;flex:none}
+  .fv{margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+  .fcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px 12px;padding-top:6px}
+  .fcards .word{font-size:calc(var(--fs) * .85)}
+  .fcard{display:grid;gap:6px}
+  .ask{background:var(--soft);border-radius:14px;padding:14px;margin:12px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .ask select{min-height:44px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-size:16px;background:#fff;flex:1 1 220px}
+  .pfilter{min-height:44px;border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;font-size:16px;width:100%;margin-top:10px}
+  @media(max-width:960px){.fw{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:640px){.vit{grid-template-columns:repeat(3,minmax(0,1fr))}.prop{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.prop .mini{width:auto}.prop>div:last-child{grid-column:1/-1}}
+  </style>
+  <div class="wrap fw">
+    <div>
+      <h2 class="h2">Ma vitrine</h2>
+      <div class="vit" id="myVit"></div>
+      <h2 class="h2" style="margin-top:28px">Propositions d’échange</h2>
+      <div class="props" id="props"></div>
+      <div class="fv" id="fv" hidden></div>
+    </div>
+    <aside>
+      <h2 class="h2">Mes amis</h2>
+      <ul class="people" id="friends"></ul>
+      <h2 class="h2" style="margin-top:28px">Ajouter des amis</h2>
+      <input class="pfilter" id="pq" type="search" placeholder="Filtrer par nom" aria-label="Filtrer les joueurs">
+      <ul class="people" id="players"></ul>
+    </aside>
+  </div>
+</section>
+
+<section class="view" id="vU">
+  <style>
+  .acc{padding-block:clamp(28px,5vw,64px)}
+  .join{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:clamp(28px,6vw,80px);align-items:center}
+  .join h2,.acc h2.t{font:700 clamp(32px,5vw,46px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0 0 10px}
+  .join p{margin:0 0 18px;color:var(--mute);max-width:52ch}
+  .fld{display:grid;gap:6px;margin:0 0 6px}
+  .fld label{font-weight:800;font-size:15px}
+  .fld input{min-height:52px;border:2px solid var(--ink);border-radius:12px;padding:10px 16px;font:700 20px Fraunces,Georgia,serif;background:#fff;width:100%}
+  .st{min-height:22px;font-size:14px;font-weight:700;margin:0 0 14px}
+  .st.ok{color:#1f7a4a}.st.ko{color:var(--red)}.st.wait{color:var(--mute)}
+  .fan{position:relative;height:300px}
+  .fan .card{position:absolute;width:170px;left:50%;top:10px;cursor:default}
+  .fan .card:nth-child(1){transform:translateX(-140%) rotate(-10deg) translateY(24px)}
+  .fan .card:nth-child(2){transform:translateX(-50%)}
+  .fan .card:nth-child(3){transform:translateX(40%) rotate(10deg) translateY(24px)}
+  .prof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px;margin-top:18px}
+  .box{border:1.5px solid var(--line);border-radius:16px;padding:18px}
+  .box h3{font:700 19px/1.2 Fraunces,Georgia,serif;margin:0 0 10px}
+  .box p{margin:0 0 10px;font-size:15px}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  .kv div{background:var(--soft);border-radius:12px;padding:10px 14px}
+  .kv small{display:block;color:var(--mute);font-size:13px}
+  .kv b{font:700 24px/1.2 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}
+  .row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row2 input{flex:1 1 200px;min-height:44px;border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;font-size:16px}
+  @media(max-width:820px){.join,.prof{grid-template-columns:minmax(0,1fr)}.fan{height:250px}.fan .card{width:140px}}
+  </style>
+  <div class="wrap acc" id="acc"></div>
+</section>
+
+<section class="view" id="vR">
+  <style>
+  .rules{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;padding-block:28px 48px}
+  .rules h3{font:700 19px/1.2 Fraunces,Georgia,serif;margin:22px 0 8px}
+  .rules p{margin:0 0 12px;max-width:62ch}
+  table{border-collapse:collapse;width:100%}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+  th{font-size:13px;color:var(--mute);font-weight:600}
+  td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--tc);margin-right:6px;vertical-align:-1px}
+  @media(max-width:760px){.rules{grid-template-columns:minmax(0,1fr)}td,th{font-size:13px;padding:7px 4px}}
+  </style>
+  <div class="wrap rules">
+    <div>
+      <h2 class="h2" style="margin-bottom:12px">Raretés et tirages</h2>
+      <div style="overflow-x:auto"><table><thead><tr><th>Rareté</th><th class="n">Rangs</th><th class="n">Chance</th><th class="n">Tirage</th><th>Exemples</th></tr></thead><tbody id="tierTable"></tbody></table></div>
+      <p style="margin-top:14px;font-size:14px;color:var(--mute)">Un booster se recharge toutes les 20 minutes, jusqu’à 5 en réserve. La 5e carte de chaque booster est au moins Peu commune, et on découvre toujours la plus rare en dernier. Environ 6 % des Communes et Peu communes sont en tirage limité : 3 à 12 exemplaires seulement.</p>
+      <h3>Numéros tirés au hasard</h3>
+      <p>Chaque mot existe en un nombre fixe d’exemplaires. Quand une carte sort d’un booster, son numéro est tiré au hasard parmi ceux qui ne sont pas en circulation : le n° 1 peut tomber dès le premier tirage comme au dernier. Quand tous les exemplaires circulent, la carte est épuisée.</p>
+      <h3>Propriétaires</h3>
+      <p>Chaque exemplaire garde son historique. Si tu l’as tiré d’un booster, tu en es le premier propriétaire et la carte le dit. Sinon, elle indique combien de joueurs l’ont eue avant toi. Un exemplaire brûlé puis retiré garde son historique.</p>
+      <h3>Brûler une carte</h3>
+      <p>Brûler un exemplaire rapporte la moitié de sa cote en encre. Son numéro retourne dans la pioche et peut ressortir pour n’importe qui.</p>
+      <h3>La cote</h3>
+      <p>Elle dépend de la rareté, de la taille du tirage (plus il est petit, plus elle monte) et du numéro : le n° 1 vaut trois fois plus, les n° 2 et 3 un peu plus, le dernier numéro aussi. Une carte épuisée prend 50 %.</p>
+      <h3>Marché et amis</h3>
+      <p>Enchères : prix de départ et durée au choix, chaque enchère dépasse la précédente d’au moins 5 %, l’encre de l’enchérisseur est bloquée et rendue s’il est dépassé, une enchère dans les 30 dernières secondes prolonge de 30 secondes. Échange ouvert : chacun propose une carte, le vendeur choisit.</p>
+      <p>Les collections et les vitrines sont visibles par tous les joueurs. Avec tes amis, tu vois leur vitrine et leur collection, et tu peux leur demander une carte précise contre une des tiennes. Ta carte est mise de côté jusqu’à leur réponse.</p>
+    </div>
+    <div>
+      <h2 class="h2" style="margin-bottom:12px">Comment ça marche</h2>
+      <p>Ton compte (email ou Google) te permet de retrouver ta collection, ton encre et tes amis sur tous tes appareils.</p>
+      <p>Les 12 000 mots viennent de la base de fréquences wordfreq (sous-titres, Wikipédia, web, livres, actualités), regroupés par lemme : « mangeait » et « mangé » comptent pour « manger ». Déterminants, pronoms, prépositions, conjonctions et petits adverbes sont exclus.</p>
+      <p>Chaque joueur choisit un pseudo unique à l’inscription. Les tirages, les ventes et les échanges sont contrôlés par le serveur.</p>
+      <p>Limites du prototype : les homographes sont fusionnés (« été » compte pour « être ») et quelques formes non lemmatisées subsistent.</p>
+    </div>
+  </div>
+</section>
+</main>
+<p class="wrap" id="load" style="color:var(--mute)">Chargement du dictionnaire…</p>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(20,17,15,.45);display:grid;place-items:center;padding:16px;z-index:10}
+.ov[hidden]{display:none}
+.dlg{background:#fff;border-radius:16px;max-width:800px;width:100%;max-height:calc(100% - 32px);overflow:auto;padding:22px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;position:relative}
+.dlg .x{position:absolute;top:10px;right:10px;border:0;background:var(--soft);border-radius:999px;min-height:44px;padding:8px 16px;font-weight:800}
+.dlg h2{font:700 30px/1.05 Fraunces,Georgia,serif;margin:0 90px 10px 0;overflow-wrap:anywhere}
+.dlg dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0 0 16px;font-size:15px}
+.dlg dt{color:var(--mute)}
+.dlg dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.copies{display:grid;gap:8px}
+.cp{border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px}
+.cph{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cph b{font-variant-numeric:tabular-nums}
+.cph small{display:block;color:var(--mute);font-size:13px}
+.cph div{display:flex;gap:6px;flex-wrap:wrap}
+.sell{display:grid;gap:10px;padding:10px 8px 6px 0;border-top:1px solid var(--line);margin-top:8px}
+.seg{display:flex;gap:16px;flex-wrap:wrap}
+.seg label,.sell>label{display:flex;align-items:center;gap:8px;font-size:15px;flex-wrap:wrap}
+.seg input{width:18px;height:18px;accent-color:var(--red)}
+.sell>label input,.sell>label select{min-height:40px;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:16px;background:#fff}
+.sell>label input{width:120px}
+.sell:has(input[value=trade]:checked) .aonly{display:none}
+@media(max-width:600px){.dlg{grid-template-columns:minmax(0,1fr);padding:18px}.dlg .cardbox{max-width:170px}}
+</style>
+<div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dW"><button class="x" id="dClose">Fermer</button><div class="cardbox" id="dCard"></div><div id="dBody"></div></div></div>
+
+<style>
+.op{position:fixed;top:var(--ot,0);left:0;right:0;bottom:0;z-index:20;background:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.op[hidden]{display:none}
+.opTop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,4vw)}
+.opTop b{font:700 20px/1.1 Fraunces,Georgia,serif}
+.stage{position:relative;display:grid;place-items:center;cursor:pointer}
+.burst{position:absolute;width:min(130vmin,900px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--tc) 0,color-mix(in srgb,var(--tc) 40%,transparent) 22%,transparent 60%);opacity:0;pointer-events:none}
+.burst.go{animation:burst 1s ease-out}
+.burst.leg{background:repeating-conic-gradient(from 0deg,color-mix(in srgb,#ffd24a 70%,transparent) 0 6deg,transparent 6deg 18deg),radial-gradient(circle,#ffd24a 0,transparent 60%);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
+.burst.leg.go{animation:burst 2.2s ease-out,spin 2.2s linear}
+@keyframes burst{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.25)}}
+@keyframes spin{to{rotate:40deg}}
+.opPack{position:relative;width:calc(190px*var(--k));height:calc(257px*var(--k));transition:transform .5s,opacity .5s}
+.opPack svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 12px 18px rgba(20,17,15,.22))}
+.opPack.wait{animation:wobble 1.6s ease-in-out infinite}
+@keyframes wobble{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.opPack .ptop{transition:transform .5s cubic-bezier(.3,.6,.3,1),opacity .5s;transform-origin:20% 10%}
+.opPack.torn .ptop{transform:translate(60px,-90px) rotate(28deg);opacity:0}
+.opPack.gone{transform:translateY(60%) scale(.9);opacity:0}
+.sk{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.sc{position:absolute;text-align:center;width:calc(200px*var(--k));height:calc(280px*var(--k));transition:transform .45s cubic-bezier(.3,.7,.2,1),opacity .45s}
+.sc .scale{width:200px;height:280px;transform:scale(var(--k));transform-origin:top left;perspective:1100px;position:relative}
+.sc:not(.cur) .back.glow{box-shadow:0 4px 12px rgba(20,17,15,.15)}
+.sc.enter{transform:translateY(40%) scale(.85);opacity:0}
+.sc.gone{transform:translate(-130%,8%) rotate(-14deg);opacity:0}
+.sc.up .inner{transform:rotateY(180deg)}
+.sc .tag{opacity:0;transition:opacity .2s .45s}
+.sc.up .tag{opacity:1}
+.opHint{text-align:center;color:var(--mute);font-size:15px;padding:6px 16px;min-height:32px}
+.tray{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px 16px 18px;min-height:52px}
+.tray span{border:2px solid var(--tc);color:var(--ink);border-radius:999px;padding:3px 10px;font:700 14px Fraunces,Georgia,serif;background:#fff}
+.opEnd{position:absolute;inset:0;background:#fff;overflow:auto;padding:12px max(16px,4vw) 24px;display:grid;align-content:start;gap:16px}
+.opEnd[hidden]{display:none}
+.opEnd h2{font:700 clamp(26px,4vw,36px)/1.05 Fraunces,Georgia,serif;margin:8px 0 0}
+.opEnd .row{max-width:1000px}
+.opEnd .bar{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<div class="op" id="op" hidden>
+  <div class="opTop"><b id="opCount">Booster</b><button class="btn ghost sm" id="opSkip">Tout révéler</button></div>
+  <div class="stage" id="stage"><div class="burst" id="burst"></div><div class="opPack" id="opPack"></div><div class="sk" id="opStack"></div></div>
+  <div class="opHint" id="opHint"></div>
+  <div class="tray" id="tray"></div>
+  <div class="opEnd" id="opEnd" hidden><h2 id="endTitle">Ton booster</h2><p id="endMsg" style="margin:0;color:var(--mute)"></p><div class="row" id="endRow"></div><div class="bar"><button class="btn red" id="endNext">Ouvrir le suivant</button><button class="btn ghost" id="endClose">Retour</button></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const T=[
+ {k:'leg',n:'Légendaire',to:50,p:.5,cap:[3,10],cote:250,c:'#c98a00'},
+ {k:'epi',n:'Épique',to:400,p:2.5,cap:[8,25],cote:60,c:'#e0115f'},
+ {k:'rar',n:'Rare',to:2000,p:7,cap:[15,50],cote:20,c:'#6d28d9'},
+ {k:'pc',n:'Peu commun',to:6000,p:20,cap:[25,80],cote:8,c:'#1d4ed8'},
+ {k:'com',n:'Commun',to:12000,p:70,cap:[40,120],cote:4,c:'#57534e'}];
+T.forEach((t,i)=>{t.from=i?T[i-1].to:0;t.i=i});
+const EVERY=20*60*1000,MAX=5,PRICE=30,VMAX=6;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('fr-FR');
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe').replace(/æ/g,'ae').trim();
+const plural=(n,a,b)=>n>1?b:a;
+const CFG=window.MOTRESOR_CONFIG||{};
+const sb=(CFG.url&&CFG.key&&window.supabase)?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}}):null;
+const HOME=location.origin+location.pathname;
+
+let W=[],NW=[],uid=null,EMAIL='',PROVIDER='email',OFF=0,started=false,bound=false,channel=null;
+let S=null,M={},CP=new Map(),LRAW=new Map(),ORAW=new Map(),PRAW=new Map(),BURN={},LST=[],PINV={};
+let view='b',filter='all',mkFilter='all',shown=60,busy=false,detail=-1,armedBurn=null,sellFor=null,dicoR=-1,FRIEND=null,WANT=null;
+const ERR={};
+
+const tierOf=r=>T.find(t=>r<t.to);
+const W0=r=>W[r]?W[r][0]:'?';
+const capOf=r=>({cap:W[r][2],lim:!!W[r][3]});
+const now=()=>Date.now()+OFF;
+const mint=r=>M[r]||{taken:[],h:{},b:BURN[r]||0};
+const circ=r=>mint(r).taken.length;
+const soldOut=r=>circ(r)>=capOf(r).cap;
+function cote(r,s){const t=tierOf(r),c=capOf(r).cap;let k=s===1?3:s<=3?1.6:1;if(s===c&&s>1)k*=1.3;return Math.max(1,Math.round(t.cote*Math.pow(60/c,.7)*k*(soldOut(r)?1.5:1)))}
+const fresh=()=>({pseudo:'',since:0,ink:0,stock:MAX,tick:Date.now(),opened:0,vitrine:[],friends:[],admin:false,inv:{},first:{},log:[]});
+const hasCard=(r,s)=>(S.inv[r]||[]).includes(+s);
+const hist=(r,s)=>mint(r).h[s]||null;
+const needsAccount=()=>!S||!S.pseudo;
+const pkey=p=>norm(p).replace(/[^a-z0-9_.-]/g,'');
+function provHTML(r,s,mine){
+  const h=hist(r,s);if(!h)return'';
+  if(mine){if(h.f===uid&&h.c<=1)return'<div class="prov first">Premier propriétaire</div>';const n=Math.max(1,h.c-1);return`<div class="prov">${n} ${plural(n,'propriétaire','propriétaires')} avant toi</div>`}
+  return`<div class="prov">${h.c} ${plural(h.c,'propriétaire','propriétaires')} à ce jour</div>`;
+}
+function provText(r,s){const h=hist(r,s);if(!h)return'';return h.f===uid&&h.c<=1?'premier propriétaire':`${Math.max(1,h.c-1)} ${plural(h.c-1,'propriétaire','propriétaires')} avant toi`}
+
+/* ---------- serveur ---------- */
+const ERRS={not_authenticated:'Session expirée, reconnecte-toi.',no_pseudo:'Choisis d’abord un pseudo.',no_booster:'Plus de booster pour l’instant.',not_enough_ink:'Encre insuffisante.',
+ card_not_owned:'Tu n’as plus cette carte (vendue, en vente ou brûlée).',listing_gone:'Cette vente n’existe plus.',auction_ended:'Trop tard, la vente est finie.',own_listing:'C’est ta propre vente.',
+ has_bids:'Il y a déjà une enchère.',already_offered:'Tu as déjà fait une offre.',offer_gone:'Cette offre n’existe plus.',not_allowed:'Action impossible.',card_gone:'Cette carte n’est plus disponible.',
+ pseudo_taken:'Ce pseudo est déjà pris.',pseudo_short:'3 caractères minimum.',pseudo_long:'20 caractères maximum.',pseudo_chars:'Lettres, chiffres, point, tiret et tiret bas uniquement.',
+ vitrine_invalid:'Vitrine invalide.',bad_duration:'Durée invalide.',bad_kind:'Type de vente invalide.'};
+function errMsg(e){const m=(e&&e.message)||'';const b=m.match(/bid_too_low:(\d+)/);if(b)return`Il faut au moins ${b[1]} encre.`;for(const k in ERRS)if(m.includes(k))return ERRS[k];return'Une erreur est survenue, réessaie.'}
+async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args||{});if(error)throw error;return data}
+async function pageAll(build){const out=[];for(let i=0;;i+=1000){const{data,error}=await build().range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break}return out}
+function applyMe(p){
+  if(!p)return;
+  if(p.server_now)OFF=Date.parse(p.server_now)-Date.now();
+  Object.assign(S,{pseudo:p.pseudo||'',since:Date.parse(p.since)||0,ink:p.ink,stock:p.stock,tick:Date.parse(p.tick),opened:p.opened,vitrine:p.vitrine||[],friends:p.friends||[],admin:!!p.is_admin});
+  PRAW.set(uid,Object.assign({},PRAW.get(uid)||{},{id:uid,pseudo:p.pseudo,vitrine:p.vitrine,opened:p.opened,since:p.since}));
+}
+const COLS='r,s,owner,escrow,first_owner,owners,acquired_at';
+const putCopy=c=>CP.set(c.r+':'+c.s,c);
+async function loadCopies(rs){
+  if(rs){if(!rs.length)return;const[{data:cs},{data:ws}]=await Promise.all([sb.from('copies').select(COLS).in('r',rs),sb.from('words').select('r,burned').in('r',rs)]);(cs||[]).forEach(putCopy);(ws||[]).forEach(w=>BURN[w.r]=w.burned);return}
+  CP=new Map();(await pageAll(()=>sb.from('copies').select(COLS).order('r').order('s'))).forEach(putCopy);
+  BURN={};(await pageAll(()=>sb.from('words').select('r,burned').gt('burned',0).order('r'))).forEach(w=>BURN[w.r]=w.burned);
+}
+async function loadProfiles(){PRAW=new Map();(await pageAll(()=>sb.from('profiles').select('id,pseudo,vitrine,opened,since').order('id'))).forEach(p=>PRAW.set(p.id,p))}
+async function loadMarket(){const[{data:ls},{data:os}]=await Promise.all([sb.from('listings').select('*'),sb.from('offers').select('*')]);LRAW=new Map((ls||[]).map(l=>[l.id,l]));ORAW=new Map((os||[]).map(o=>[o.id,o]))}
+async function loadActivity(){const{data}=await sb.from('activity').select('txt,at').eq('user_id',uid).order('at',{ascending:false}).limit(30);S.log=(data||[]).map(a=>({t:Date.parse(a.at),txt:a.txt}))}
+async function refreshAfter(rs){
+  try{await Promise.all([rpc('get_me').then(applyMe),loadMarket(),loadActivity(),loadProfiles(),loadCopies(rs||[])])}catch(e){}
+  rebuild();renderAll();
+}
+function rebuild(){
+  M={};S.inv={};S.first={};PINV={};
+  for(const c of CP.values()){
+    const m=M[c.r]||(M[c.r]={taken:[],h:{},b:BURN[c.r]||0});
+    m.h[c.s]={f:c.first_owner,c:c.owners};
+    if(!c.owner)continue;
+    m.taken.push(c.s);
+    if(c.escrow)continue;
+    if(c.owner===uid){(S.inv[c.r]=S.inv[c.r]||[]).push(c.s);const at=Date.parse(c.acquired_at)||0;if(at>(S.first[c.r]||0))S.first[c.r]=at}
+    const pi=PINV[c.owner]||(PINV[c.owner]={});(pi[c.r]=pi[c.r]||[]).push(c.s);
+  }
+  for(const r in BURN)if(!M[r])M[r]={taken:[],h:{},b:BURN[r]};else M[r].b=BURN[r];
+  LST=[...LRAW.values()].filter(l=>W[l.r]&&(l.kind!=='direct'||W[l.want_r])).map(l=>({id:l.id,kind:l.kind,seller:l.seller,r:l.r,s:l.s,price:l.price,bid:l.bid,bidder:l.bidder,
+    ends:l.ends?Date.parse(l.ends):0,created:Date.parse(l.created)||0,to:l.to_user,want:l.kind==='direct'?{r:l.want_r,s:l.want_s}:null,
+    offers:[...ORAW.values()].filter(o=>o.listing_id===l.id).map(o=>({id:o.id,by:o.by_user,r:o.r,s:o.s}))}));
+}
+let soonT=null;
+function soon(){clearTimeout(soonT);soonT=setTimeout(()=>{rebuild();renderAll()},150)}
+function subscribe(){
+  if(channel)sb.removeChannel(channel);
+  channel=sb.channel('motresor')
+   .on('postgres_changes',{event:'*',schema:'public',table:'copies'},p=>{if(p.new&&p.new.r!=null)putCopy(p.new);soon()})
+   .on('postgres_changes',{event:'*',schema:'public',table:'listings'},p=>{if(p.eventType==='DELETE')LRAW.delete(p.old.id);else LRAW.set(p.new.id,p.new);soon()})
+   .on('postgres_changes',{event:'*',schema:'public',table:'offers'},p=>{if(p.eventType==='DELETE')ORAW.delete(p.old.id);else ORAW.set(p.new.id,p.new);soon()})
+   .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},p=>{if(p.new&&p.new.id){if(p.new.id===uid)applyMe(p.new);else PRAW.set(p.new.id,p.new)}soon()})
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'words'},p=>{if(p.new)BURN[p.new.r]=p.new.burned;soon()})
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'activity',filter:'user_id=eq.'+uid},p=>{S.log=[{t:Date.parse(p.new.at),txt:p.new.txt}].concat(S.log).slice(0,30);soon()})
+   .subscribe();
+}
+
+/* ---------- connexion ---------- */
+const GSVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+const AERR=m=>{m=String(m||'');if(/invalid login/i.test(m))return'Email ou mot de passe incorrect.';if(/not confirmed/i.test(m))return'Confirme d’abord ton adresse avec le lien reçu par email.';if(/already registered|already been registered/i.test(m))return'Un compte existe déjà avec cet email.';if(/at least|weak/i.test(m))return'Mot de passe trop court : 8 caractères minimum.';if(/rate limit|too many|security purposes/i.test(m))return'Trop de tentatives, réessaie dans quelques minutes.';if(/valid email|invalid email/i.test(m))return'Adresse email invalide.';return'La connexion a échoué, réessaie.'};
+let authMode='in';
+function showAuth(mode,msg,ok){
+  authMode=mode||'in';document.body.classList.add('out');$('authw').hidden=false;$('load').hidden=true;
+  const pick=['mot','trésor','jeu'].map(w=>W.findIndex(x=>x[0]===w)).filter(i=>i>=0);
+  const email=`<div class="fld"><label for="ae">Email</label><input id="ae" type="email" autocomplete="email" required></div>`;
+  const pass=(id,lab,ac)=>`<div class="fld"><label for="${id}">${lab}</label><input id="${id}" type="password" minlength="8" autocomplete="${ac}" required></div>`;
+  let body='';
+  if(authMode==='in')body=`<form class="af" id="authForm" novalidate>${email}${pass('ap','Mot de passe','current-password')}<button class="btn red" type="submit">Se connecter</button>
+    <button class="lnk" type="button" data-am="forgot">Mot de passe oublié ?</button></form>
+    <div class="or">ou</div><button class="gbtn" data-google="1">${GSVG}Continuer avec Google</button>
+    <p style="margin:16px 0 0">Pas encore de compte ? <button class="lnk" type="button" data-am="up">Créer un compte</button></p>`;
+  if(authMode==='up')body=`<form class="af" id="authForm" novalidate>${email}${pass('ap','Mot de passe (8 caractères minimum)','new-password')}<button class="btn red" type="submit">Créer mon compte</button></form>
+    <div class="or">ou</div><button class="gbtn" data-google="1">${GSVG}Continuer avec Google</button>
+    <p style="margin:16px 0 0">Déjà un compte ? <button class="lnk" type="button" data-am="in">Se connecter</button></p>`;
+  if(authMode==='forgot')body=`<form class="af" id="authForm" novalidate>${email}<button class="btn red" type="submit">Recevoir un lien de réinitialisation</button></form>
+    <p style="margin:16px 0 0"><button class="lnk" type="button" data-am="in">Retour à la connexion</button></p>`;
+  if(authMode==='recovery')body=`<form class="af" id="authForm" novalidate>${pass('ap','Nouveau mot de passe','new-password')}<button class="btn red" type="submit">Enregistrer</button></form>`;
+  $('authw').innerHTML=`<div><div class="brand"><h1>Mot<b>résor</b></h1><p>Plus un mot est employé en français, plus sa carte est rare.</p></div>
+    ${body}<p class="amsg ${ok?'ok':'ko'}" id="amsg" style="margin-top:14px">${esc(msg||'')}</p></div>
+    <div class="afan" aria-hidden="true">${pick.map(r=>flat(r,1)).join('')}</div>`;
+}
+async function authSubmit(){
+  const m=$('amsg'),e=($('ae')||{}).value,p=($('ap')||{}).value,btn=document.querySelector('#authForm .btn');
+  const say=(t,ok)=>{m.className='amsg '+(ok?'ok':'ko');m.textContent=t};
+  if($('ae')&&!/^\S+@\S+\.\S+$/.test(e||''))return say('Adresse email invalide.');
+  if($('ap')&&(p||'').length<8)return say('Mot de passe : 8 caractères minimum.');
+  btn.disabled=true;say('…',true);
+  try{
+    if(authMode==='in'){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error}
+    if(authMode==='up'){const{data,error}=await sb.auth.signUp({email:e,password:p,options:{emailRedirectTo:HOME}});if(error)throw error;
+      if(!data.session){showAuth('in',`Un email de confirmation a été envoyé à ${e}. Clique sur le lien pour activer ton compte.`,true);return}}
+    if(authMode==='forgot'){const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:HOME});if(error)throw error;say(`Si un compte existe pour ${e}, un lien vient de t’être envoyé.`,true);btn.disabled=false;return}
+    if(authMode==='recovery'){const{error}=await sb.auth.updateUser({password:p});if(error)throw error;const{data}=await sb.auth.getSession();handleSession(data.session,true);return}
+  }catch(err){say(AERR(err.message));btn.disabled=false}
+}
+async function handleSession(session,force){
+  if(!session){if(started){started=false;uid=null;if(channel){sb.removeChannel(channel);channel=null}}showAuth(authMode==='recovery'?'in':authMode);return}
+  if(started&&session.user.id===uid&&!force)return;
+  started=true;uid=session.user.id;EMAIL=session.user.email||'';PROVIDER=(session.user.app_metadata&&session.user.app_metadata.provider)||'email';
+  $('authw').hidden=true;document.body.classList.remove('out');
+  const ld=$('load');ld.hidden=false;ld.textContent='Chargement de ta partie…';
+  S=fresh();
+  try{
+    applyMe(await rpc('get_me'));
+    await Promise.all([loadCopies(),loadProfiles(),loadMarket(),loadActivity()]);
+  }catch(e){ld.textContent='Impossible de joindre le serveur : '+errMsg(e);return}
+  ld.hidden=true;rebuild();subscribe();
+  if(!bound){bind();bound=true}
+  renderRules();goView(needsAccount()?'u':'b');
+}
+
+/* ---------- cartes ---------- */
+function frontHTML(r,s,mine){
+  const [w,f]=W[r],t=tierOf(r),c=capOf(r),L=w.length;
+  const fs=L>14?15:L>11?18:L>8?21:24,pv=s?provHTML(r,s,mine):'';
+  return`<div class="fc"><div class="band2"><span>${t.n}</span><span>#${fmt(r+1)}</span></div>
+   <div class="word" style="--fs:${fs}px">${esc(w)}</div>${c.lim?'<div class="lim">Tirage limité</div>':''}
+   ${s?`<div class="ser"><b>N° ${s}</b> / ${c.cap}</div>`:`<div class="ser">Tirage ${c.cap} ex.</div>`}
+   ${pv||`<div class="freq">${fmt(f)} / million de mots</div>`}</div>`;
+}
+const flat=(r,s,o={})=>`<div class="card flat ${tierOf(r).k}" style="--tc:${tierOf(r).c}" ${o.attrs||''}>${frontHTML(r,s,o.mine)}${o.extra||''}</div>`;
+const mini=(r,s)=>`<div class="mini" style="--tc:${tierOf(r).c}"><small>${tierOf(r).n}</small><b>${esc(W0(r))}</b><small>N° ${s} / ${capOf(r).cap} · cote ${fmt(cote(r,s))}</small></div>`;
+const clickable=r=>`data-d="${r}" role="button" tabindex="0" aria-label="${esc(W0(r))}"`;
+function bestCopy(r){return(S.inv[r]||[]).slice().sort((a,b)=>cote(r,b)-cote(r,a))[0]}
+function colCard(r){const own=S.inv[r]||[];return flat(r,bestCopy(r),{mine:true,attrs:clickable(r),extra:(own.length>1?`<span class="tag">×${own.length}</span>`:'')+(soldOut(r)?'<span class="tag l">Épuisée</span>':'')})}
+const lastCard=c=>{const own=hasCard(c.r,c.s);return flat(c.r,c.s,{mine:own,attrs:clickable(c.r),extra:own?`<span class="tag${c.dup?'':' new'}">${c.dup?'Doublon':'Nouveau'}</span>`:'<span class="tag">Plus à toi</span>'})};
+function packSVG(split){
+  const shape='M6 14 l8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 V216 l-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8z';
+  const id='p'+Math.random().toString(36).slice(2,7);
+  const body=`<path d="${shape}" fill="url(#${id}g)"/><rect x="18" y="38" width="134" height="162" rx="8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/><path d="M6 40 L164 140 V160 L6 60z" fill="#fff" opacity=".08"/>
+   <text x="85" y="124" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="700" font-size="74" fill="#fff">M</text>
+   <text x="85" y="162" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="15" fill="#fff">Motrésor</text>
+   <text x="85" y="184" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="600" font-size="12" fill="#fff" opacity=".85">5 mots numérotés</text>`;
+  const defs=`<defs><linearGradient id="${id}g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#e02633"/><stop offset=".55" stop-color="#c1121f"/><stop offset="1" stop-color="#8f0d17"/></linearGradient>
+   <clipPath id="${id}t"><rect x="0" y="0" width="170" height="28"/></clipPath><clipPath id="${id}b"><rect x="0" y="28" width="170" height="210"/></clipPath></defs>`;
+  if(!split)return`<svg viewBox="0 0 170 230" aria-hidden="true">${defs}${body}</svg>`;
+  return`<svg viewBox="0 0 170 230" aria-hidden="true">${defs}<g clip-path="url(#${id}b)">${body}</g><g class="ptop" clip-path="url(#${id}t)">${body}<line x1="6" y1="28" x2="164" y2="28" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4" opacity=".8"/></g></svg>`;
+}
+
+/* ---------- rendu ---------- */
+const owned=()=>Object.keys(S.inv).filter(k=>S.inv[k].length).map(Number);
+const wordValue=r=>(S.inv[r]||[]).reduce((s,x)=>s+cote(r,x),0);
+const pubList=()=>LST.filter(l=>l.kind!=='direct');
+const received=()=>LST.filter(l=>l.kind==='direct'&&l.to===uid);
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60);return`${m}:${String(s%60).padStart(2,'0')}`};
+function nextIn(){return S.admin||S.stock>=MAX?null:Math.max(0,EVERY-(now()-S.tick))}
+let syncing=false;
+function updateTimer(){
+  const ms=nextIn();
+  $('sTimer').textContent=S.admin?'illimité':ms===null?'réserve pleine':mmss(ms);
+  $('pkNext').innerHTML=S.admin?'Boosters illimités (admin)':ms===null?'Réserve pleine : ouvre un booster pour relancer le compteur.':`+1 booster dans <b>${mmss(ms)}</b>`;
+  $('pkBarW').style.visibility=ms===null?'hidden':'visible';
+  if(ms!==null)$('pkBar').style.width=((1-ms/EVERY)*100).toFixed(1)+'%';
+  if($('emptyT'))$('emptyT').textContent=ms===null?'':mmss(ms);
+  if(ms===0&&!syncing){syncing=true;rpc('get_me').then(p=>{applyMe(p);renderAll()}).catch(()=>{}).finally(()=>setTimeout(()=>syncing=false,5000))}
+}
+function renderTop(){
+  $('sUniq').textContent=fmt(owned().length);$('sInk').textContent=fmt(S.ink);
+  $('sVal').textContent=fmt(owned().reduce((s,r)=>s+wordValue(r),0));
+  updateTimer();
+  $('mkCnt').textContent=pubList().length||'';$('frCnt').textContent=received().length||'';
+}
+let packsShown=-1;
+function renderPacks(){
+  const n=S.admin?MAX:S.stock,k=Math.min(n,MAX);packsShown=n;
+  $('stack').innerHTML=k?Array.from({length:k},(_,i)=>{const o=i-(k-1)/2;return`<button class="pack${i===k-1?' top':''}" style="--o:${o}" data-open="1" aria-label="Ouvrir un booster">${packSVG()}</button>`}).join('')
+   :`<div class="empty"><span>Prochain booster dans</span><b id="emptyT"></b></div>`;
+  $('pkN').textContent=S.admin?'∞':n;
+  $('pips').innerHTML=Array.from({length:MAX},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
+  $('openBtn').disabled=!n||busy;$('buyBtn').disabled=S.ink<PRICE||busy;
+  $('openBtn').textContent=n?'Ouvrir un booster':'Plus de booster';
+  updateTimer();
+}
+function bestOf(L){return L.reduce((b,c)=>cote(c.r,c.s)>cote(b.r,b.s)?c:b,L[0])}
+function renderCol(){
+  const own=owned();let got=0;
+  $('slots').innerHTML=W.slice(0,50).map((x,i)=>{const g=(S.inv[i]||[]).length;if(g)got++;return`<div class="slot${g?' got':''}"><small>#${i+1} · ${circ(i)} / ${capOf(i).cap} ex.</small>${g?esc(x[0]):'?'}</div>`}).join('');
+  $('panTxt').textContent=`${got} / 50`;
+  const ks=Object.keys(M),inC=ks.reduce((s,k)=>s+circ(+k),0),burned=Object.values(BURN).reduce((s,v)=>s+v,0),out=ks.filter(k=>soldOut(+k)).length;
+  $('market').innerHTML=`<span>Exemplaires en circulation : <b>${fmt(inC)}</b></span><span>Mots tirés : <b>${fmt(ks.filter(k=>circ(+k)).length)}</b></span><span>Cartes épuisées : <b>${fmt(out)}</b></span><span>Brûlés depuis le début : <b>${fmt(burned)}</b></span>`;
+  $('chips').innerHTML=[{k:'all',n:'Toutes',c:'#14110f'}].concat(T).map(t=>{
+    const c=t.k==='all'?own.length:own.filter(r=>tierOf(r).k===t.k).length;
+    return`<button class="chip" style="--tc:${t.c}" data-f="${t.k}" aria-pressed="${filter===t.k}">${t.n} ${fmt(c)}${t.k==='all'?'':' / '+fmt(t.to-t.from)}</button>`}).join('');
+  const q=norm($('q').value),so=$('sort').value;
+  let list=own.filter(r=>(filter==='all'||tierOf(r).k===filter)&&(!q||NW[r].includes(q)));
+  list.sort(so==='rank'?(a,b)=>a-b:so==='new'?(a,b)=>(S.first[b]||0)-(S.first[a]||0):(a,b)=>wordValue(b)-wordValue(a));
+  $('grid').innerHTML=list.length?list.slice(0,shown).map(colCard).join(''):`<p class="none">Aucune carte ici pour l’instant.</p>`;
+  $('moreBtn').style.display=list.length>shown?'':'none';
+}
+function renderRules(){
+  $('tierTable').innerHTML=T.map(t=>`<tr style="--tc:${t.c}"><td><span class="dot"></span>${t.n}</td><td class="n">${fmt(t.from+1)} à ${fmt(t.to)}</td><td class="n">${String(t.p).replace('.',',')} %</td><td class="n">${t.cap[0]} à ${t.cap[1]} ex.</td><td>${W.slice(t.from,t.from+4).map(x=>esc(x[0])).join(', ')}</td></tr>`).join('');
+}
+function renderDetail(){
+  const r=detail;if(r<0)return;
+  const t=tierOf(r),c=capOf(r),own=(S.inv[r]||[]).slice().sort((a,b)=>a-b),vit=S.vitrine||[];
+  $('dCard').innerHTML=flat(r,bestCopy(r),{mine:true});
+  $('dBody').innerHTML=`<h2 id="dW">${esc(W0(r))}</h2>
+   <dl><dt>Rareté</dt><dd>${t.n}${c.lim?', tirage limité':''}</dd><dt>Rang</dt><dd>#${fmt(r+1)} sur 12 000</dd>
+   <dt>Fréquence</dt><dd>${fmt(W[r][1])} par million de mots</dd><dt>Tirage</dt><dd>${c.cap} exemplaires</dd>
+   <dt>En circulation</dt><dd>${circ(r)}${soldOut(r)?' (épuisée)':''}</dd><dt>Encore en boosters</dt><dd>${c.cap-circ(r)}</dd><dt>Brûlés</dt><dd>${BURN[r]||0}</dd></dl>
+   <p style="margin:0 0 8px;font-weight:800">Tes exemplaires</p>
+   <div class="copies">${own.map(s=>{const k=cote(r,s),half=Math.max(1,Math.round(k/2)),inV=vit.some(v=>v[0]===r&&v[1]===s);return`<div class="cp"><div class="cph"><span><b>N° ${s}</b> / ${c.cap} · cote ${fmt(k)}<small>${esc(provText(r,s)||'')}</small></span><div>
+     <button class="btn ghost sm" data-vit="${s}">${inV?'Retirer de la vitrine':'En vitrine'}</button>
+     <button class="btn ghost sm" data-sell="${s}">Vendre</button>
+     <button class="btn ghost sm" data-burn="${s}">${armedBurn===s?'Confirmer':'Brûler'} (+${fmt(half)})</button></div></div>
+     ${sellFor===s?`<div class="sell"><div class="seg"><label><input type="radio" name="sk" value="auction" checked> Aux enchères</label><label><input type="radio" name="sk" value="trade"> À l’échange</label></div>
+      <label class="aonly">Prix de départ <input id="sellPrice" type="number" min="1" step="1" value="${k}"> encre</label>
+      <label class="aonly">Durée <select id="sellDur"><option value="5">5 min</option><option value="60" selected>1 h</option><option value="1440">24 h</option></select></label>
+      <div><button class="btn red sm" data-sellgo="${s}">Mettre sur le marché</button></div><span class="err" id="sellErr"></span></div>`:''}</div>`}).join('')||'<p class="none" style="padding:0">Tu n’as plus d’exemplaire de ce mot.</p>'}</div>
+   <span class="err" id="dErr"></span>
+   <p style="margin:14px 0 0"><a href="https://fr.wiktionary.org/wiki/${encodeURIComponent(W0(r))}" target="_blank" rel="noopener" style="color:var(--red);font-weight:800">Définition sur le Wiktionnaire</a></p>`;
+}
+function openDetail(r){detail=r;armedBurn=null;sellFor=null;renderDetail();$('ov').hidden=false;$('dClose').focus()}
+function closeDetail(){detail=-1;$('ov').hidden=true}
+const dErr=m=>{renderDetail();if($('dErr'))$('dErr').textContent=m};
+
+/* ---------- dico ---------- */
+function holders(r){const map={};for(const c of CP.values())if(c.r===r&&c.owner)map[c.s]={who:c.owner,mk:c.escrow};return map}
+function findWord(q){
+  const n=norm(q);if(!n)return{exact:-1,sug:[]};
+  let exact=W.findIndex(x=>x[0]===q.trim().toLowerCase());if(exact<0)exact=NW.indexOf(n);
+  const sug=[];for(let i=0;i<NW.length&&sug.length<14;i++)if(i!==exact&&NW[i].startsWith(n))sug.push(i);
+  if(sug.length<6)for(let i=0;i<NW.length&&sug.length<14;i++)if(i!==exact&&!sug.includes(i)&&NW[i].includes(n))sug.push(i);
+  return{exact,sug};
+}
+function renderDicoTop(){
+  const q=$('dq').value,{exact,sug}=findWord(q);
+  $('dsug').innerHTML=sug.map(i=>`<button data-dw="${i}" style="--tc:${tierOf(i).c}"><i></i>${esc(W0(i))}</button>`).join('');
+  const r=q.trim()?exact:dicoR;
+  if(r<0){$('dres').innerHTML=`<div class="dres" style="grid-template-columns:minmax(0,1fr)"><div><h2>« ${esc(q.trim())} »</h2><p class="verdict">Ce mot n’a pas de carte dans Motrésor.</p><p style="color:var(--mute);max-width:62ch;margin:0">${sug.length?'Peut-être un des mots ci-dessus ?':'Essaie l’infinitif ou le masculin singulier.'}</p></div></div>`;return}
+  const t=tierOf(r),c=capOf(r),hd=holders(r),mine=(S.inv[r]||[]).length;
+  const mk=Object.values(hd).filter(x=>x.mk).length,others=Math.max(0,circ(r)-mine),left=c.cap-circ(r);
+  const one=hd[1]?(hd[1].who===uid?(hd[1].mk?'en vente par toi':'à toi'):hd[1].mk?'en vente':'chez un autre joueur'):'encore dans les boosters';
+  const cells=Array.from({length:c.cap},(_,i)=>{const s=i+1,h=hd[s];const cls=h?(h.mk?'mk':h.who===uid?'me':'o'):'';
+    const lab=h?(h.mk?'en vente':h.who===uid?'à toi':'chez '+nameOf(h.who)):'dans les boosters';
+    return`<span class="sn ${cls}" title="N° ${s} : ${esc(lab)}">${s}</span>`}).join('');
+  const own={};for(const s in hd){const h=hd[s];if(h.who!==uid&&!h.mk)own[h.who]=(own[h.who]||0)+1}
+  const ol=Object.keys(own);
+  $('dres').innerHTML=`<div class="dres"><div class="cardbox">${flat(r,0)}</div><div>
+   <h2>${esc(W0(r))}</h2><p class="verdict"><b style="color:${t.c}">${t.n}</b>${c.lim?' · tirage limité':''} · rang #${fmt(r+1)} · ${fmt(W[r][1])} / million de mots</p>
+   <div class="nums"><div class="num"><small>Tirage total</small><b>${c.cap}</b></div><div class="num"><small>Chez d’autres joueurs</small><b>${others}</b></div><div class="num"><small>Dans ta collection</small><b>${mine}</b></div><div class="num hl"><small>Encore dans les boosters</small><b>${left}</b></div></div>
+   <p style="margin:0 0 10px;font-weight:800">Les ${c.cap} numéros${mk?` · ${mk} en vente sur le marché`:''} · le n° 1 est ${one}</p>
+   <div class="serials">${cells}</div>
+   <div class="legend"><span>dans les boosters</span><span style="--c:#14110f">chez un joueur</span><span style="--c:#c1121f">à toi</span><span style="--c:#fff;">en vente (pointillé)</span></div>
+   ${ol.length?`<p class="owners">Chez : ${ol.map(p=>`${esc(nameOf(p))} (${own[p]})`).join(', ')}</p>`:''}
+   <p style="margin:14px 0 0"><a href="https://fr.wiktionary.org/wiki/${encodeURIComponent(W0(r))}" target="_blank" rel="noopener" style="color:var(--red);font-weight:800">Définition sur le Wiktionnaire</a></p></div></div>`;
+}
+let dcTier='all',shownD=60,ALPHA=null;
+function catalogList(){
+  const tf=dcTier==='all'?null:T.find(t=>t.k===dcTier),from=tf?tf.from:0,to=tf?tf.to:W.length,own=$('dcOwn').value,so=$('dcSort').value,list=[];
+  for(let r=from;r<to;r++){const n=(S.inv[r]||[]).length;if(own==='miss'&&n||own==='own'&&!n||own==='avail'&&soldOut(r))continue;list.push(r)}
+  if(so==='alpha'){if(!ALPHA){ALPHA=new Int32Array(W.length);W.map((x,i)=>i).sort((a,b)=>W[a][0].localeCompare(W[b][0],'fr')).forEach((r,i)=>ALPHA[r]=i)}list.sort((a,b)=>ALPHA[a]-ALPHA[b])}
+  else if(so==='cap')list.sort((a,b)=>capOf(a).cap-capOf(b).cap||a-b);
+  else if(so==='left')list.sort((a,b)=>(capOf(a).cap-circ(a))-(capOf(b).cap-circ(b))||a-b);
+  return list;
+}
+function renderCatalog(){
+  $('dcChips').innerHTML=[{k:'all',n:'Toutes',c:'#14110f',from:0,to:W.length}].concat(T).map(t=>{
+    let o=0;for(const k in S.inv)if(S.inv[k].length&&+k>=t.from&&+k<t.to)o++;
+    return`<button class="chip" style="--tc:${t.c}" data-dct="${t.k}" aria-pressed="${dcTier===t.k}">${t.n} · ${fmt(o)} / ${fmt(t.to-t.from)}</button>`}).join('');
+  const list=catalogList();
+  $('dcGrid').innerHTML=list.length?list.slice(0,shownD).map(r=>{
+    const n=(S.inv[r]||[]).length,c=capOf(r).cap,lft=c-circ(r);
+    const tags=(n?`<span class="tag">À toi${n>1?' ×'+n:''}</span>`:'')+(lft<=0?'<span class="tag l">Épuisée</span>':'');
+    const cap=lft<=0?'<p class="capl out">Plus aucun en boosters</p>':lft<=3?`<p class="capl hot">Plus que ${lft} en boosters</p>`:`<p class="capl">${lft} / ${c} en boosters</p>`;
+    return`<div class="fcard">${flat(r,0,{attrs:`data-dc="${r}" role="button" tabindex="0" aria-label="${esc(W0(r))}"`,extra:tags})}${cap}</div>`}).join(''):'<p class="none">Aucune carte avec ces filtres.</p>';
+  $('dcMore').hidden=list.length<=shownD;
+}
+function showWord(r){dicoR=r;$('dq').value=W0(r);renderDicoTop();const y=$('vD').getBoundingClientRect().top+scrollY-$('navbar').offsetHeight;window.scrollTo({top:y,behavior:'smooth'})}
+function renderDico(){renderDicoTop();renderCatalog()}
+
+/* ---------- marché ---------- */
+const nameOf=id=>id===uid?'toi':((PRAW.get(id)||{}).pseudo||'Un joueur');
+const step=b=>Math.max(1,Math.ceil(b*.05));
+const minNext=L=>L.bid?L.bid+step(L.bid):L.price;
+function left(end){const ms=end-now();if(ms<=0)return'terminée';const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} h ${String(m).padStart(2,'0')}`:`${m} min ${String(s%60).padStart(2,'0')} s`}
+function myCopies(){const out=[];owned().forEach(r=>(S.inv[r]||[]).forEach(s=>out.push([r,s])));return out.sort((a,b)=>cote(b[0],b[1])-cote(a[0],a[1])).slice(0,300)}
+const copyOpts=()=>myCopies().map(([r,s])=>`<option value="${r}:${s}">${esc(W0(r))} n° ${s} (cote ${fmt(cote(r,s))})</option>`).join('');
+function keepInputs(root){const keep={},foc=document.activeElement&&document.activeElement.id;root.querySelectorAll('input,select').forEach(el=>{if(el.id)keep[el.id]=el.value});return()=>{for(const id in keep){const el=$(id);if(!el)continue;if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===keep[id]))continue;el.value=keep[id]}if(foc&&$(foc))$(foc).focus()}}
+function renderMarket(){
+  const P=pubList();
+  $('mkChips').innerHTML=[['all','Tout'],['auction','Enchères'],['trade','Échanges'],['mine','Mes ventes']].map(([k,n])=>{
+    const c=k==='all'?P.length:k==='mine'?P.filter(l=>l.seller===uid).length:P.filter(l=>l.kind===k).length;
+    return`<button class="chip" data-mk="${k}" aria-pressed="${mkFilter===k}">${n} ${c}</button>`}).join('');
+  $('log').innerHTML=(S.log||[]).length?S.log.map(l=>`<li><time>${new Date(l.t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time>${esc(l.txt)}</li>`).join(''):'<li style="border:0;padding:0;color:var(--mute)">Rien pour l’instant.</li>';
+  const restore=keepInputs($('mk'));
+  const list=P.filter(l=>mkFilter==='all'||(mkFilter==='mine'?l.seller===uid:l.kind===mkFilter)).sort((a,b)=>(a.kind==='auction'?a.ends:9e15)-(b.kind==='auction'?b.ends:9e15)||b.created-a.created);
+  const opts=copyOpts();
+  $('mk').innerHTML=list.length?list.map(L=>{
+    const mine=L.seller===uid,e=ERR[L.id]?`<span class="err">${esc(ERR[L.id])}</span>`:'';
+    let body;
+    if(L.kind==='auction'){
+      body=`<p class="big">${L.bid?fmt(L.bid)+' encre':'Départ à '+fmt(L.price)}</p><p class="sub">${L.bid?'Meilleure offre : '+esc(nameOf(L.bidder)):'Aucune enchère'} · fin dans <span class="cd" data-end="${L.ends}">${left(L.ends)}</span></p>
+       <div class="act">${mine?(L.bid?'<span class="sub">Vente en cours, impossible de la retirer.</span>':`<button class="btn ghost sm" data-cancel="${L.id}">Retirer</button>`)
+        :`<input id="bid-${L.id}" type="number" min="${minNext(L)}" step="1" value="${minNext(L)}" aria-label="Montant"><button class="btn red sm" data-bid="${L.id}">Enchérir</button>`}${e}</div>`;
+    }else{
+      const offs=L.offers||[],myOff=offs.find(o=>o.by===uid);
+      body=`<p class="big">${offs.length} offre${offs.length>1?'s':''}</p><p class="sub">Échange contre une autre carte</p>
+       ${mine?`<div class="offs">${offs.map(o=>`<div class="off"><span><b>${esc(W0(o.r))}</b> n° ${o.s} · ${tierOf(o.r).n} · cote ${fmt(cote(o.r,o.s))} · ${esc(nameOf(o.by))}</span><button class="btn red sm" data-accept="${o.id}" data-lid="${L.id}">Accepter</button></div>`).join('')}</div><div class="act"><button class="btn ghost sm" data-cancel="${L.id}">Retirer</button>${e}</div>`
+        :myOff?`<div class="act"><span class="sub">Ton offre : ${esc(W0(myOff.r))} n° ${myOff.s}</span><button class="btn ghost sm" data-withdraw="${myOff.id}" data-lid="${L.id}">Retirer mon offre</button>${e}</div>`
+        :`<div class="act"><select id="off-${L.id}" aria-label="Carte proposée"><option value="">${opts?'Choisis une carte à proposer':'Aucune carte'}</option>${opts}</select><button class="btn red sm" data-offer="${L.id}">Proposer</button>${e}</div>`}`;
+    }
+    return`<article class="lt${mine?' mine':''}">${flat(L.r,L.s)}<div class="lti"><p class="who">${L.kind==='auction'?'Enchère':'Échange'} · ${mine?'ta vente':'par '+esc(nameOf(L.seller))} · cote ${fmt(cote(L.r,L.s))}</p><p style="font:700 18px/1.2 Fraunces,Georgia,serif">${esc(W0(L.r))} <span style="font:600 14px Manrope,sans-serif;color:var(--mute)">n° ${L.s} / ${capOf(L.r).cap}</span></p>${body}</div></article>`;
+  }).join(''):'<p class="none">Rien à vendre pour l’instant.</p>';
+  restore();
+}
+
+/* ---------- amis ---------- */
+function playerStats(pid){const inv=PINV[pid]||{};let n=0,v=0;for(const r in inv){n++;inv[r].forEach(s=>v+=cote(+r,s))}return{n,v}}
+function playerSummary(pid){const s=playerStats(pid);return`${fmt(s.n)} ${plural(s.n,'carte','cartes')} · valeur ${fmt(s.v)}`}
+function renderFriends(){
+  const vit=(S.vitrine||[]).filter(v=>hasCard(v[0],v[1]));
+  $('myVit').innerHTML=Array.from({length:VMAX},(_,i)=>vit[i]?flat(vit[i][0],vit[i][1],{mine:true,attrs:clickable(vit[i][0])}):`<div class="vslot">Libre</div>`).join('');
+  const others=[...PRAW.values()].filter(p=>p.id!==uid&&p.pseudo).map(p=>p.id);
+  const fr=(S.friends||[]).filter(id=>PRAW.has(id));
+  $('friends').innerHTML=fr.length?fr.map(p=>`<li class="person${FRIEND===p?' sel':''}"><span><b>${esc(nameOf(p))}</b><small>${playerSummary(p)}</small></span><div><button class="btn red sm" data-see="${p}">Voir</button><button class="btn ghost sm" data-unfriend="${p}">Retirer</button></div></li>`).join('')
+    :'<li class="none" style="padding:4px 0">Aucun ami pour l’instant.</li>';
+  const pq=norm($('pq').value);
+  const cand=others.filter(p=>!fr.includes(p)&&(!pq||norm(nameOf(p)).includes(pq))).sort((a,b)=>nameOf(a).localeCompare(nameOf(b),'fr'));
+  $('players').innerHTML=cand.length?cand.slice(0,100).map(p=>`<li class="person"><span><b>${esc(nameOf(p))}</b><small>${playerSummary(p)}</small></span><div><button class="btn ghost sm" data-friend="${p}">Ajouter</button></div></li>`).join('')
+    :`<li class="none" style="padding:4px 0">${others.length?'Personne d’autre à ajouter.':'Aucun autre joueur pour l’instant.'}</li>`;
+  const restore=keepInputs($('vA'));
+  const inc=received(),sent=LST.filter(l=>l.kind==='direct'&&l.seller===uid);
+  const propHTML=(l,rec)=>{const e=ERR[l.id]?`<span class="err">${esc(ERR[l.id])}</span>`:'';
+    return`<div class="prop">${mini(l.r,l.s)}<span class="arrow">⇄</span>${mini(l.want.r,l.want.s)}<div>
+     <p style="margin:0;font-size:15px">${rec?`<b>${esc(nameOf(l.seller))}</b> te propose <b>${esc(W0(l.r))}</b> n° ${l.s} (cote ${fmt(cote(l.r,l.s))}) contre ton <b>${esc(W0(l.want.r))}</b> n° ${l.want.s} (cote ${fmt(cote(l.want.r,l.want.s))}).`
+      :`Tu proposes <b>${esc(W0(l.r))}</b> n° ${l.s} à <b>${esc(nameOf(l.to))}</b> contre son <b>${esc(W0(l.want.r))}</b> n° ${l.want.s}. En attente de sa réponse.`}</p>
+     <div class="act">${rec?`<button class="btn red sm" data-dacc="${l.id}">Accepter</button><button class="btn ghost sm" data-dref="${l.id}">Refuser</button>`:`<button class="btn ghost sm" data-dref="${l.id}">Annuler</button>`}${e}</div></div></div>`};
+  $('props').innerHTML=(inc.length||sent.length)?inc.map(l=>propHTML(l,true)).concat(sent.map(l=>propHTML(l,false))).join(''):'<p class="none" style="padding:6px 0">Aucune proposition.</p>';
+  if(!FRIEND||!PRAW.has(FRIEND)){$('fv').hidden=true;restore();return}
+  const P=PRAW.get(FRIEND),inv=PINV[FRIEND]||{},pv=(P.vitrine||[]).filter(v=>(inv[v[0]]||[]).includes(v[1]));
+  const cards=[];for(const r in inv)inv[r].forEach(s=>{if(W[r])cards.push([+r,s])});
+  cards.sort((a,b)=>cote(b[0],b[1])-cote(a[0],a[1]));
+  const opts=copyOpts();
+  $('fv').hidden=false;
+  $('fv').innerHTML=`<h2 class="h2">La vitrine de ${esc(nameOf(FRIEND))} <span style="font:600 15px Manrope,sans-serif;color:var(--mute)">${playerSummary(FRIEND)}</span></h2>
+   <div class="vit">${Array.from({length:VMAX},(_,i)=>pv[i]?flat(pv[i][0],pv[i][1]):`<div class="vslot">Vide</div>`).join('')}</div>
+   ${WANT&&WANT.f===FRIEND?`<div class="ask"><span>Tu demandes <b>${esc(W0(WANT.r))}</b> n° ${WANT.s}. En échange :</span><select id="giveSel" aria-label="Carte que tu donnes"><option value="">${opts?'Choisis une de tes cartes':'Aucune carte'}</option>${opts}</select><button class="btn red sm" data-propose="1">Proposer l’échange</button><button class="btn ghost sm" data-unwant="1">Annuler</button><span class="err" id="askErr"></span></div>`:''}
+   <h2 class="h2" style="margin-top:22px">Sa collection</h2>
+   <div class="fcards">${cards.slice(0,48).map(([r,s])=>`<div class="fcard">${flat(r,s)}<button class="btn ghost sm" data-want="${r}:${s}">Demander</button></div>`).join('')||'<p class="none">Collection vide.</p>'}</div>`;
+  restore();
+}
+
+/* ---------- compte ---------- */
+function pseudoError(p){p=p.trim();if(p.length<3)return'3 caractères minimum.';if(p.length>20)return'20 caractères maximum.';if(!/^[\p{L}\p{N}_.-]+$/u.test(p))return'Lettres, chiffres, point, tiret et tiret bas uniquement.';if(!/[a-z0-9]/.test(pkey(p))||pkey(p).length<3)return'Ce pseudo est trop court une fois les accents retirés.';return''}
+async function pseudoFree(p){try{const{data}=await sb.from('profiles').select('id').eq('pseudo_key',pkey(p)).neq('id',uid).limit(1);return!(data&&data.length)}catch(e){return true}}
+let pcT=null;
+function checkPseudo(inputId,statusId){
+  const v=$(inputId).value,st=$(statusId),err=pseudoError(v);clearTimeout(pcT);
+  if(!v.trim()){st.className='st';st.textContent='';return}
+  if(err){st.className='st ko';st.textContent=err;return}
+  if(S.pseudo&&v.trim()===S.pseudo){st.className='st';st.textContent='C’est ton pseudo actuel.';return}
+  st.className='st wait';st.textContent='Vérification…';
+  pcT=setTimeout(async()=>{const free=await pseudoFree(v);if($(inputId)&&$(inputId).value===v){st.className='st '+(free?'ok':'ko');st.textContent=free?'Disponible':'Déjà pris, essaie autre chose.'}},350);
+}
+function renderAccount(){
+  if(needsAccount()){
+    const pick=['mot','trésor','jeu'].map(w=>W.findIndex(x=>x[0]===w)).filter(i=>i>=0);
+    $('acc').innerHTML=`<div class="join"><div><h2 class="t">Choisis ton pseudo</h2>
+      <form id="joinForm" novalidate><div class="fld"><label for="jp">Pseudo</label><input id="jp" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Ex. : Lexicophile"></div>
+      <p class="st" id="jpSt"></p><button class="btn red" type="submit">Commencer à jouer</button></form></div>
+      <div class="fan" aria-hidden="true">${pick.map(r=>flat(r,1)).join('')}</div></div>`;
+    return;
+  }
+  const own=owned(),val=own.reduce((s,r)=>s+wordValue(r),0),firsts=own.reduce((n,r)=>n+(S.inv[r]||[]).filter(x=>{const h=hist(r,x);return h&&h.f===uid&&h.c<=1}).length,0);
+  const viaG=PROVIDER==='google';
+  $('acc').innerHTML=`<h2 class="t">${esc(S.pseudo)}</h2><p style="margin:0;color:var(--mute)">Membre depuis le ${new Date(S.since||Date.now()).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</p>
+   <div class="prof">
+    <div class="box"><h3>Mes chiffres</h3><div class="kv"><div><small>Mots différents</small><b>${fmt(own.length)}</b></div><div><small>Exemplaires</small><b>${fmt(own.reduce((n,r)=>n+S.inv[r].length,0))}</b></div><div><small>Valeur</small><b>${fmt(val)}</b></div><div><small>Encre</small><b>${fmt(S.ink)}</b></div><div><small>Boosters ouverts</small><b>${fmt(S.opened)}</b></div><div><small>1er propriétaire</small><b>${fmt(firsts)}</b></div></div></div>
+    <div class="box"><h3>Pseudo</h3>
+     <form id="pseudoForm" novalidate class="row2"><input id="np" maxlength="20" spellcheck="false" value="${esc(S.pseudo)}" aria-label="Nouveau pseudo"><button class="btn sm" type="submit">Changer</button></form><p class="st" id="npSt" style="margin-top:8px"></p>
+     <h3 style="margin-top:8px">Connexion</h3><p>${esc(EMAIL)} · ${viaG?'Google':'email et mot de passe'}</p>
+     ${viaG?'':`<form id="pwForm" novalidate class="row2"><input id="npw" type="password" minlength="8" autocomplete="new-password" placeholder="Nouveau mot de passe" aria-label="Nouveau mot de passe"><button class="btn sm" type="submit">Modifier</button></form><p class="st" id="pwSt" style="margin-top:8px"></p>`}
+     <button class="btn ghost sm" data-logout="1">Se déconnecter</button></div>
+    <div class="box"><h3>Recommencer</h3><div class="row2"><button class="btn ghost sm" data-reset="1">Recommencer ma collection</button><span id="resetMsg" style="font-size:14px;color:var(--mute)"></span></div></div>
+   </div>`;
+}
+
+function goView(v){if(needsAccount()&&v!=='u'&&v!=='r')v='u';view=v;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  ['b','c','d','m','a','u','r'].forEach(k=>$('v'+k.toUpperCase()).classList.toggle('on',k===v));
+  const tb=document.querySelector(`nav [data-v="${v}"]`),nv=document.querySelector('nav');if(tb&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=Math.max(0,tb.offsetLeft-nv.clientWidth/2+tb.offsetWidth/2);
+  renderAll();}
+function renderView(){if(view==='u')renderAccount();if(view==='c')renderCol();if(view==='m')renderMarket();if(view==='d')renderDico();if(view==='a')renderFriends()}
+function renderAll(){if(!S||!started)return;renderTop();renderPacks();renderView();if(detail>=0)renderDetail();document.querySelector('nav').classList.toggle('locked',needsAccount())}
+
+/* ---------- actions ---------- */
+function fail(id,msg){ERR[id]=msg;renderView();setTimeout(()=>{if(ERR[id]===msg){delete ERR[id];renderView()}},5000)}
+async function act(id,fn,rs){try{await fn();await refreshAfter(rs)}catch(e){fail(id,errMsg(e));refreshAfter(rs)}}
+async function listCard(r,s,kind,price,minutes){
+  try{await rpc('list_card',{p_r:r,p_s:s,p_kind:kind,p_price:Math.max(1,Math.round(price)||1),p_minutes:minutes});sellFor=null;await refreshAfter([r])}
+  catch(e){if($('sellErr'))$('sellErr').textContent=errMsg(e)}
+}
+async function bid(id){
+  const L=LST.find(l=>l.id===id);if(!L)return;
+  const amt=Math.round(+($('bid-'+id)||{}).value||0);
+  if(amt<minNext(L))return fail(id,`Il faut au moins ${minNext(L)} encre.`);
+  const need=L.bidder===uid?amt-L.bid:amt;if(S.ink<need)return fail(id,`Il te manque ${need-S.ink} encre.`);
+  act(id,()=>rpc('place_bid',{p_id:id,p_amount:amt}));
+}
+let lastSettle=0;
+function maybeSettle(){if(Date.now()-lastSettle<8000)return;if(!LST.some(l=>l.kind==='auction'&&l.ends<=now()))return;lastSettle=Date.now();rpc('settle_auctions').then(n=>{if(n)refreshAfter(LST.filter(l=>l.kind==='auction'&&l.ends<=now()).map(l=>l.r))}).catch(()=>{})}
+async function offer(id){const v=(($('off-'+id)||{}).value||'').split(':');if(v.length<2)return fail(id,'Choisis une carte à proposer.');act(id,()=>rpc('make_offer',{p_listing:id,p_r:+v[0],p_s:+v[1]}),[+v[0]])}
+async function burn(r,s){try{await rpc('burn_copy',{p_r:r,p_s:s});armedBurn=null;await refreshAfter([r])}catch(e){armedBurn=null;dErr(errMsg(e))}}
+async function proposeDirect(){
+  const v=(($('giveSel')||{}).value||'').split(':');if(!WANT)return;
+  if(v.length<2){$('askErr').textContent='Choisis la carte que tu donnes.';return}
+  try{await rpc('propose_direct',{p_to:WANT.f,p_give_r:+v[0],p_give_s:+v[1],p_want_r:WANT.r,p_want_s:WANT.s});WANT=null;await refreshAfter([+v[0]])}
+  catch(e){if($('askErr'))$('askErr').textContent=errMsg(e)}
+}
+async function setVitrine(r,s){
+  const v=(S.vitrine||[]).map(x=>[x[0],x[1]]),i=v.findIndex(z=>z[0]===r&&z[1]===s);
+  if(i>=0)v.splice(i,1);else if(v.length>=VMAX)return dErr(`Ta vitrine est pleine (${VMAX} cartes) : retires-en une d’abord.`);else v.push([r,s]);
+  try{await rpc('set_vitrine',{p_items:v});S.vitrine=v;await refreshAfter()}catch(e){dErr(errMsg(e))}
+}
+
+/* ---------- ouverture façon TCG ---------- */
+let OP=null;
+function scaleK(){const ot=$('navbar').offsetHeight;return Math.max(.7,Math.min(1.7,(innerHeight-ot-210)/280,(innerWidth*.78)/200))}
+function placeOp(){const nb=$('navbar'),hh=document.querySelector('header').offsetHeight;document.body.style.minHeight=(innerHeight+hh+40)+'px';window.scrollTo(0,hh);$('op').style.setProperty('--ot',Math.max(0,nb.getBoundingClientRect().bottom)+'px');$('op').style.setProperty('--k',scaleK())}
+async function open(){
+  if(busy)return;if(!S.admin&&S.stock<=0)return;
+  busy=true;renderPacks();
+  const me={state:'pack',cards:[],cur:0,ready:false,want:false};OP=me;
+  if(view!=='b')goView('b');
+  const op=$('op');op.hidden=false;placeOp();document.documentElement.style.overflow='hidden';requestAnimationFrame(placeOp);
+  $('opEnd').hidden=true;$('opStack').innerHTML='';$('tray').innerHTML='';$('opSkip').style.visibility='hidden';
+  $('opPack').className='opPack wait';$('opPack').innerHTML=packSVG(true);
+  $('opCount').textContent=`Booster n° ${S.opened+1}`;$('opHint').textContent='Impression des cartes…';
+  let out=[];
+  try{const res=await rpc('open_booster');applyMe(res.me);out=(res.cards||[]).map(c=>({r:c.r,s:c.s,dup:c.dup,up:false}));await loadCopies(out.map(c=>c.r));rebuild()}
+  catch(e){busy=false;if(OP===me){$('opHint').textContent=errMsg(e);setTimeout(closeOp,1800)}renderAll();return}
+  busy=false;
+  out.sort((a,b)=>tierOf(b.r).i-tierOf(a.r).i||Math.random()-.5);
+  if(OP!==me){renderAll();return}
+  OP.cards=out;OP.ready=true;
+  $('opPack').classList.remove('wait');$('opHint').textContent='Touche le booster pour le déchirer';
+  if(OP.want)tear();
+}
+function tear(){
+  if(!OP||OP.state!=='pack')return;
+  if(!OP.ready){OP.want=true;return}
+  OP.state='tear';$('opPack').classList.add('torn');$('opHint').textContent='';
+  setTimeout(()=>{
+    $('opPack').classList.add('gone');
+    $('opStack').innerHTML=OP.cards.map((c,i)=>{const t=tierOf(c.r),rare=t.i<=2;
+      return`<div class="sc enter ${t.k}" style="--tc:${t.c};z-index:${10-i};translate:0 ${i*4}px" data-sc="${i}"><div class="scale"><div class="inner"><div class="face back${rare?' glow':''}"><span>M</span></div><div class="face front">${frontHTML(c.r,c.s,true)}<span class="tag${c.dup?'':' new'}">${c.dup?'Doublon':'Nouveau'}</span></div></div></div></div>`}).join('');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.sc').forEach((el,i)=>setTimeout(()=>el.classList.remove('enter'),i*70))));
+    OP.state='cards';OP.cur=0;$('opSkip').style.visibility='visible';markCur();countOp();
+  },480);
+}
+function markCur(){document.querySelectorAll('.sc').forEach(el=>el.classList.toggle('cur',+el.dataset.sc===OP.cur))}
+function countOp(){$('opCount').textContent=`Carte ${Math.min(OP.cur+1,OP.cards.length)} / ${OP.cards.length}`;$('opHint').textContent=OP.cards[OP.cur]&&OP.cards[OP.cur].up?'Touche ou glisse pour la carte suivante':'Touche pour retourner la carte'}
+function burst(t){const b=$('burst');b.className='burst';b.style.setProperty('--tc',t.c);void b.offsetWidth;b.className='burst go'+(t.k==='leg'?' leg':'')}
+function stepOp(){
+  if(!OP)return;if(OP.state==='pack')return tear();if(OP.state!=='cards')return;
+  const c=OP.cards[OP.cur],el=document.querySelector(`.sc[data-sc="${OP.cur}"]`);if(!c||!el)return;
+  if(!c.up){c.up=true;el.classList.add('up');const t=tierOf(c.r);if(t.i<=2||c.s===1)setTimeout(()=>burst(c.s===1&&t.i>2?{c:'#c98a00',k:'one'}:t),280);countOp();return}
+  el.classList.add('gone');
+  const t=tierOf(c.r);$('tray').insertAdjacentHTML('beforeend',`<span style="--tc:${t.c}">${esc(W0(c.r))} n° ${c.s}</span>`);
+  OP.cur++;if(OP.cur>=OP.cards.length){OP.state='end';setTimeout(endOp,380)}else{markCur();countOp()}
+}
+function endOp(){
+  if(!OP)return;OP.state='end';OP.cards.forEach(c=>c.up=true);
+  $('endRow').innerHTML=OP.cards.map(lastCard).join('');
+  const nw=OP.cards.filter(c=>!c.dup).length,b=bestOf(OP.cards),ones=OP.cards.filter(c=>c.s===1);
+  $('endTitle').textContent=ones.length?`Un n° 1 dans ce booster !`:`Booster n° ${S.opened}`;
+  $('endMsg').textContent=`${nw} ${plural(nw,'nouveau mot','nouveaux mots')}. Meilleure carte : ${W0(b.r)}, n° ${b.s}, cote ${fmt(cote(b.r,b.s))}.`;
+  const can=S.admin||S.stock>0;$('endNext').disabled=!can;$('endNext').textContent=can?`Ouvrir le suivant (${S.admin?'∞':S.stock} restant${S.stock>1?'s':''})`:`Prochain booster dans ${mmss(nextIn()||0)}`;
+  $('opEnd').hidden=false;$('opSkip').style.visibility='hidden';$('opCount').textContent='Récapitulatif';
+  renderAll();
+}
+function closeOp(){$('op').hidden=true;OP=null;document.documentElement.style.overflow='';document.body.style.minHeight='';renderAll()}
+
+/* ---------- événements ---------- */
+function bind(){
+  let px=null;
+  $('stage').addEventListener('pointerdown',e=>{px=e.clientX});
+  $('stage').addEventListener('pointerup',()=>{if(px===null)return;px=null;stepOp()});
+  $('opSkip').onclick=()=>{if(OP&&OP.state==='cards')endOp()};
+  $('endNext').onclick=()=>{$('opEnd').hidden=true;open()};
+  $('endClose').onclick=closeOp;
+  addEventListener('resize',()=>{if(OP)placeOp()});
+  document.addEventListener('click',e=>{
+    const g=k=>e.target.closest('['+k+']');let x;
+    if(!started)return;
+    if(g('data-open')){open();return}
+    if(x=g('data-burn')){const s=+x.dataset.burn;if(armedBurn===s)burn(detail,s);else{armedBurn=s;renderDetail()}return}
+    if(x=g('data-sell')){const s=+x.dataset.sell;sellFor=sellFor===s?null:s;renderDetail();return}
+    if(x=g('data-vit')){setVitrine(detail,+x.dataset.vit);return}
+    if(x=g('data-sellgo')){const s=+x.dataset.sellgo,k=(document.querySelector('input[name=sk]:checked')||{}).value||'auction';listCard(detail,s,k,+(($('sellPrice')||{}).value||1),+(($('sellDur')||{}).value||60));return}
+    if(x=g('data-bid')){bid(x.dataset.bid);return}
+    if(x=g('data-offer')){offer(x.dataset.offer);return}
+    if(x=g('data-withdraw')){act(x.dataset.lid,()=>rpc('withdraw_offer',{p_offer:x.dataset.withdraw}));return}
+    if(x=g('data-accept')){act(x.dataset.lid,()=>rpc('accept_offer',{p_offer:x.dataset.accept}));return}
+    if(x=g('data-cancel')){act(x.dataset.cancel,()=>rpc('cancel_listing',{p_id:x.dataset.cancel}));return}
+    if(x=g('data-dw')){$('dq').value=W0(+x.dataset.dw);dicoR=+x.dataset.dw;renderDicoTop();return}
+    if(x=g('data-friend')){rpc('set_friend',{p_friend:x.dataset.friend,p_add:true}).then(()=>refreshAfter());S.friends=(S.friends||[]).concat(x.dataset.friend);renderFriends();return}
+    if(x=g('data-unfriend')){const f=x.dataset.unfriend;rpc('set_friend',{p_friend:f,p_add:false}).then(()=>refreshAfter());S.friends=(S.friends||[]).filter(p=>p!==f);if(FRIEND===f)FRIEND=null;renderFriends();return}
+    if(x=g('data-see')){FRIEND=x.dataset.see;WANT=null;renderFriends();$('fv').scrollIntoView({behavior:'smooth',block:'start'});return}
+    if(x=g('data-want')){const[a,b]=x.dataset.want.split(':');WANT={f:FRIEND,r:+a,s:+b};renderFriends();$('fv').scrollIntoView({behavior:'smooth',block:'start'});return}
+    if(g('data-unwant')){WANT=null;renderFriends();return}
+    if(g('data-propose')){proposeDirect();return}
+    if(x=g('data-dacc')){act(x.dataset.dacc,()=>rpc('accept_direct',{p_id:x.dataset.dacc}));return}
+    if(x=g('data-dref')){act(x.dataset.dref,()=>rpc('cancel_listing',{p_id:x.dataset.dref}));return}
+    if(g('data-logout')){sb.auth.signOut();return}
+    if(e.target===$('ov')){closeDetail();return}
+    if((x=e.target.closest('#grid [data-d],#myVit [data-d],#endRow [data-d]'))){if(!$('op').hidden)closeOp();openDetail(+x.dataset.d);return}
+    if(x=g('data-f')){filter=x.dataset.f;shown=60;renderCol();return}
+    if(x=g('data-mk')){mkFilter=x.dataset.mk;renderMarket();return}
+    if(x=g('data-v')){if(!$('op').hidden)closeOp();goView(x.dataset.v);return}
+    if(x=g('data-dct')){dcTier=x.dataset.dct;shownD=60;renderCatalog();return}
+    if(x=e.target.closest('#dcGrid [data-dc]')){showWord(+x.dataset.dc);return}
+  });
+  document.addEventListener('keydown',e=>{
+    if(!started)return;
+    if(OP&&!$('op').hidden){if([' ','Enter','ArrowRight'].includes(e.key)&&OP.state!=='end'){e.preventDefault();stepOp()}else if(e.key==='Escape'&&OP.state==='end')closeOp();return}
+    if(e.key==='Escape'&&detail>=0){closeDetail();return}
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    const d=e.target.closest&&e.target.closest('#grid [data-d],#myVit [data-d]');if(d){e.preventDefault();openDetail(+d.dataset.d);return}
+    const dc=e.target.closest&&e.target.closest('#dcGrid [data-dc]');if(dc){e.preventDefault();showWord(+dc.dataset.dc)}
+  });
+  $('dClose').onclick=closeDetail;
+  $('openBtn').onclick=open;
+  $('buyBtn').onclick=async()=>{try{applyMe(await rpc('buy_booster'));renderAll()}catch(e){}};
+  $('q').oninput=()=>{shown=60;renderCol()};$('sort').onchange=renderCol;
+  $('dq').oninput=()=>{const f=findWord($('dq').value);if(f.exact>=0)dicoR=f.exact;renderDicoTop()};
+  $('dcOwn').onchange=()=>{shownD=60;renderCatalog()};$('dcSort').onchange=()=>{shownD=60;renderCatalog()};
+  $('dcMoreBtn').onclick=()=>{shownD+=60;renderCatalog()};
+  const dcIO=new IntersectionObserver(es=>{if(view==='d'&&es.some(e=>e.isIntersecting)&&!$('dcMore').hidden){shownD+=60;renderCatalog()}},{rootMargin:'300px'});dcIO.observe($('dcMore'));
+  $('pq').oninput=renderFriends;
+  $('moreBtn').onclick=()=>{shown+=60;renderCol()};
+  let armed=false;
+  document.addEventListener('click',async e=>{if(!e.target.closest('[data-reset]'))return;
+    if(!armed){armed=true;$('resetMsg').textContent='Clique encore : collection, encre et boosters seront effacés.';return}
+    armed=false;try{applyMe(await rpc('reset_collection'));await refreshAfter(owned());$('resetMsg').textContent='Nouvelle collection : ouvre ton premier booster.'}catch(err){$('resetMsg').textContent=errMsg(err)}});
+  document.addEventListener('input',e=>{if(e.target.id==='jp')checkPseudo('jp','jpSt');if(e.target.id==='np')checkPseudo('np','npSt')});
+  document.addEventListener('submit',async e=>{
+    const f=e.target;
+    if(f.id==='pwForm'){e.preventDefault();const p=$('npw').value;if(p.length<8){$('pwSt').className='st ko';$('pwSt').textContent='8 caractères minimum.';return}
+      const{error}=await sb.auth.updateUser({password:p});$('pwSt').className='st '+(error?'ko':'ok');$('pwSt').textContent=error?AERR(error.message):'Mot de passe modifié.';if(!error)$('npw').value='';return}
+    if(f.id!=='joinForm'&&f.id!=='pseudoForm')return;e.preventDefault();
+    const inp=f.id==='joinForm'?$('jp'):$('np'),st=f.id==='joinForm'?$('jpSt'):$('npSt'),v=inp.value.trim();
+    const err=pseudoError(v);if(err){st.className='st ko';st.textContent=err;return}
+    if(f.id==='pseudoForm'&&v===S.pseudo)return;
+    st.className='st wait';st.textContent='…';f.querySelector('button').disabled=true;
+    try{applyMe(await rpc('register_pseudo',{p_pseudo:v}));await refreshAfter()}catch(er){st.className='st ko';st.textContent=errMsg(er);f.querySelector('button').disabled=false;return}
+    if(f.id==='joinForm')goView('b');else{$('npSt').className='st ok';$('npSt').textContent='Pseudo mis à jour.'}
+  });
+  setInterval(()=>{
+    if(!started)return;
+    renderTop();if((S.admin?MAX:S.stock)!==packsShown)renderPacks();
+    document.querySelectorAll('.cd').forEach(el=>el.textContent=left(+el.dataset.end));
+    maybeSettle();
+  },1000);
+  setInterval(()=>{if(started&&!document.hidden)refreshAfter()},60000);
+}
+
+/* ---------- démarrage ---------- */
+document.addEventListener('click',e=>{
+  const x=e.target.closest('[data-am]');if(x){showAuth(x.dataset.am);return}
+  if(e.target.closest('[data-google]')){sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:HOME}}).then(({error})=>{if(error)showAuth(authMode,AERR(error.message))});}
+});
+document.addEventListener('submit',e=>{if(e.target.id==='authForm'){e.preventDefault();authSubmit()}});
+fetch('words.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(async()=>{if(!sb)throw 0;const{data,error}=await sb.rpc('words_list');if(error||!data||!data.length)throw 0;return data}).then(async d=>{
+  W=d;NW=W.map(x=>norm(x[0]));dicoR=Math.max(0,W.findIndex(x=>x[0]==='lumière'));
+  if(!sb){$('load').hidden=false;$('load').textContent='Configuration Supabase manquante : renseigne config.js (voir README).';document.body.classList.remove('out');return}
+  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){started=false;showAuth('recovery','Choisis ton nouveau mot de passe.',true);return}setTimeout(()=>handleSession(session),0)});
+  const{data}=await sb.auth.getSession();
+  if(authMode!=='recovery')handleSession(data.session);
+}).catch(()=>{$('load').hidden=false;$('load').textContent='Impossible de charger le dictionnaire. Recharge la page.'});
+}
+
+</script>
+</body>
+</html>
