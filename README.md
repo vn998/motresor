@@ -76,3 +76,7 @@ select cron.schedule('motresor-encheres', '* * * * *', 'select public.settle_auc
 | `config.js` | adresse et clé publique du projet Supabase |
 | `supabase/01_schema.sql` | tables, sécurité, fonctions du jeu |
 | `vercel.json` | réglage de l'hébergement |
+
+## Statistiques de visite
+
+Vercel > projet motresor > Analytics : visiteurs, pages vues, appareils, pays. Chaque onglet du jeu a sa propre adresse (/collection, /dico, /marche, /amis, /compte, /regles), ce qui permet de voir les onglets les plus consultés.
